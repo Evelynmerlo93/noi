@@ -12,6 +12,8 @@ This project is part of the final project of the Front-End Development specializ
 
 Currently in development.
 
+The initial frontend architecture, backend foundation and database persistence have been implemented.
+
 ## Technologies
 
 ### Frontend
@@ -34,7 +36,7 @@ Currently in development.
 - Oxlint
 - Prettier
 
-### Planned integrations
+### Planned Integrations
 
 - Firebase Authentication
 - Cloudinary
@@ -47,7 +49,7 @@ Currently in development.
 - npm
 - Angular CLI 21
 - Git
-- PostgreSQL database for database connectivity
+- PostgreSQL database
 
 ## Installation
 
@@ -78,7 +80,17 @@ Create a `.env` file using `backend/.env.example` as a reference and configure t
 
 Never commit environment variables or database credentials.
 
-## Running the application
+Prisma Client is generated automatically after installation and before building the backend.
+
+Apply the database migrations to your development database:
+
+```bash
+npx prisma migrate deploy --config prisma7.config.ts
+```
+
+For additional database configuration, see the [Backend documentation](backend/README.md).
+
+## Running the Application
 
 ### Frontend
 
@@ -100,9 +112,90 @@ npm run start:dev
 
 Available at http://localhost:3000.
 
+## Architecture
+
+NOI follows a client-server architecture with a clear separation of responsibilities.
+
+### Frontend
+
+The frontend follows a feature-based architecture to ensure scalability, maintainability and separation of responsibilities.
+
+- **Core:** Global services, guards, interceptors and models.
+- **Features:** Business functionalities organized by domain.
+- **Layouts:** Common page structures for different user roles.
+- **Shared:** Reusable components, directives, pipes and utility functions.
+
+The routing structure includes standalone components, lazy loading, nested routes, dynamic routes and a not-found page.
+
+### Backend
+
+The backend follows a modular architecture using NestJS.
+
+- **Modules:** Organize application functionalities.
+- **Controllers:** Handle HTTP requests.
+- **Services:** Manage business logic.
+- **Prisma:** Provides type-safe database access.
+- **PostgreSQL:** Stores application data and enforces database integrity.
+- **Supabase:** Provides managed PostgreSQL hosting.
+
+PrismaService manages the connection between NestJS and PostgreSQL.
+
+### Planned Communication Flow
+
+```text
+Angular
+   |
+   | HTTP / JSON
+   v
+NestJS REST API
+   |
+   v
+Prisma ORM
+   |
+   v
+PostgreSQL (hosted on Supabase)
+```
+
+The backend-to-database connection is implemented. Frontend-to-backend integration and authentication are planned for subsequent development stages.
+
+## Database
+
+The database schema contains six main entities:
+
+- User
+- Shelter
+- Cat
+- Favorite
+- AdoptionRequest
+- Activity
+
+Database migrations, relationships, indexes and integrity constraints are managed through Prisma and PostgreSQL.
+
+Row Level Security is enabled on all six application tables.
+
+Authentication and role-based authorization remain pending.
+
+For more information, see the [Backend documentation](backend/README.md).
+
+## Planned Features
+
+- User registration, authentication and profile management.
+- Animal catalog with search, filters and adoption priority.
+- Animal detail pages.
+- Favorites.
+- Adoption requests.
+- Shelter management.
+- Shelter verification and administration.
+- NOI Match: AI-assisted adoption recommendations.
+- Interactive map.
+- Informational activity calendar.
+- Dashboard and statistics.
+
 ## Testing
 
 ### Frontend
+
+From the frontend directory:
 
 ```bash
 ng test --watch=false
@@ -110,17 +203,44 @@ ng test --watch=false
 
 ### Backend
 
-Unit tests:
+From the backend directory:
 
 ```bash
 npm run test
-```
-
-End-to-end tests:
-
-```bash
 npm run test:e2e
+npm run test:integration
+npm run test:cov
 ```
+
+Integration tests require a configured development or test database.
+
+Persistence tests use transactions and rollback to avoid leaving temporary records in the database.
+
+### Backend Test Results
+
+Baseline recorded on December 16, 2026.
+
+| Test Type | Passed | Total |
+| --- | ---: | ---: |
+| Unit | 5 | 5 |
+| End-to-end | 1 | 1 |
+| Integration | 11 | 11 |
+| Total | 17 | 17 |
+
+### Backend Unit Test Coverage
+
+| Metric | Coverage |
+| --- | ---: |
+| Statements | 80% |
+| Branches | 75% |
+| Functions | 100% |
+| Lines | 80% |
+
+These results represent the initial backend foundation.
+
+Generated Prisma Client files, test files and the application entry point are excluded from coverage.
+
+Coverage and test results will be updated as business functionalities are implemented.
 
 ## Build
 
@@ -176,6 +296,7 @@ noi/
 |   `-- package.json
 |-- backend/
 |   |-- prisma/
+|   |   |-- migrations/
 |   |   `-- schema.prisma
 |   |-- src/
 |   |   |-- prisma/
@@ -187,75 +308,60 @@ noi/
 |   |-- test/
 |   |-- .env.example
 |   |-- prisma7.config.ts
+|   |-- vitest.config.ts
+|   |-- vitest.config.e2e.ts
+|   |-- vitest.config.integration.ts
 |   |-- package.json
 |   `-- README.md
 |-- .gitignore
 `-- README.md
 ```
 
-## Architecture
+## Definition of Done
 
-### Frontend
+A business feature is considered complete when the applicable criteria are satisfied:
 
-The frontend follows a feature-based architecture to ensure scalability, maintainability and separation of responsibilities.
-
-- **Core:** Global services, guards, interceptors and models.
-- **Features:** Business functionalities organized by domain.
-- **Layouts:** Common page structures for different user roles.
-- **Shared:** Reusable components, directives, pipes and utility functions.
-
-The routing structure includes standalone components, lazy loading, nested routes, dynamic routes and a not-found page.
-
-### Backend
-
-The backend follows a modular architecture using NestJS.
-
-- **Modules:** Organize application functionalities.
-- **Controllers:** Handle HTTP requests.
-- **Services:** Manage business logic.
-- **Prisma:** Provides the foundation for database access.
-
-PostgreSQL is hosted on Supabase. Database connectivity has been verified through the Prisma CLI.
-
-The integration between PrismaService and PostgreSQL is pending.
-
-## Planned Features
-
-- User registration, authentication and profile management.
-- Animal catalog with search and filters.
-- Animal detail pages.
-- Favorites.
-- Adoption requests.
-- Shelter management.
-- Shelter verification and administration.
-- NOI Match: AI-assisted adoption recommendations.
-- Interactive map.
-- Informational activity calendar.
-- Dashboard and statistics.
+- Acceptance criteria are fulfilled.
+- Business rules are implemented and verified.
+- Gherkin scenarios are linked to relevant business rules.
+- Appropriate automated tests are implemented.
+- Errors, validations and permissions are handled.
+- Responsive design and accessibility are verified.
+- Technical and functional documentation is updated.
+- Code review, tests and build validation are successful.
+- Changes are integrated into develop through a Pull Request.
+- Technical decisions and implementation can be explained and justified.
 
 ## Development Progress
 
 ### Completed
 
-- Initial Angular application setup.
-- GitHub repository and branching strategy.
-- Feature-based frontend structure.
-- Initial routing and page layouts.
-- NestJS application setup.
-- PostgreSQL database provisioning.
-- Prisma configuration and CLI database connectivity.
-- Initial Prisma module and service structure.
-- Initial automated tests and build validation.
+- [x] Initial Angular application setup.
+- [x] GitHub repository and branching strategy.
+- [x] Feature-based frontend structure.
+- [x] Initial routing and page layouts.
+- [x] NestJS application setup.
+- [x] PostgreSQL database provisioning.
+- [x] Prisma configuration.
+- [x] Database models and initial migration.
+- [x] Automated Prisma Client generation.
+- [x] PrismaService implementation.
+- [x] Database integrity constraints.
+- [x] Row Level Security activation.
+- [x] Initial backend automated tests.
+- [x] Initial backend unit test coverage.
 
 ### Pending
 
-- Database models and migrations.
-- Prisma Client generation and service implementation.
-- Frontend and backend integration.
-- Authentication and authorization.
-- Business functionalities.
-- Responsive user interface and accessibility.
-- Production deployment.
+- [ ] Early deployment validation.
+- [ ] Angular version and modern API review.
+- [ ] Authentication and authorization.
+- [ ] Frontend and backend integration.
+- [ ] Business functionalities.
+- [ ] Responsive user interface and accessibility.
+- [ ] Gherkin scenarios and extended testing.
+- [ ] Final documentation and technical presentation.
+- [ ] Production deployment.
 
 ## Git Workflow
 
