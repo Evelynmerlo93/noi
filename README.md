@@ -14,15 +14,19 @@ Currently in development.
 
 The initial frontend architecture, backend foundation and database persistence have been implemented.
 
+The frontend has been upgraded to Angular 22 and TypeScript 6, adopting modern Angular practices and OnPush change detection.
+
 ## Technologies
 
 ### Frontend
 
-- Angular 21
-- TypeScript
+- Angular 22.3.3
+- Angular CLI 22.3.2
+- TypeScript 6.0.3
 - SCSS
 - Angular Router
-- Vitest
+- RxJS 7.8.2
+- Vitest 4.1.12
 
 ### Backend
 
@@ -47,9 +51,10 @@ The initial frontend architecture, backend foundation and database persistence h
 
 - Node.js 24 LTS
 - npm
-- Angular CLI 21
 - Git
 - PostgreSQL database
+
+Angular CLI 22 is installed as a local frontend dependency.
 
 ## Installation
 
@@ -97,7 +102,7 @@ For additional database configuration, see the [Backend documentation](backend/R
 From the frontend directory:
 
 ```bash
-ng serve
+npx ng serve
 ```
 
 Available at http://localhost:4200.
@@ -126,6 +131,33 @@ The frontend follows a feature-based architecture to ensure scalability, maintai
 - **Shared:** Reusable components, directives, pipes and utility functions.
 
 The routing structure includes standalone components, lazy loading, nested routes, dynamic routes and a not-found page.
+
+#### Modern Angular Practices
+
+The frontend was upgraded from Angular 21 to Angular 22 using the official Angular CLI migration tools.
+
+Currently implemented:
+
+- Standalone components.
+- OnPush change detection.
+- Lazy-loaded routes.
+- Feature-based architecture.
+- Automated component and routing tests with Vitest.
+
+Planned practices for business feature development:
+
+- Signals for reactive state management.
+- Computed signals for derived state.
+- Signal-based inputs and modern outputs.
+- Dependency injection using `inject()`.
+- Modern template control flow using `@if`, `@for` and `@switch`.
+- Functional guards and interceptors.
+- RxJS and Signals interoperability.
+- Modern form APIs where appropriate.
+- Deferred loading where appropriate.
+- Accessible and reusable UI components.
+
+Technical decisions will be evaluated according to the requirements of each feature.
 
 ### Backend
 
@@ -173,7 +205,7 @@ Database migrations, relationships, indexes and integrity constraints are manage
 
 Row Level Security is enabled on all six application tables.
 
-Authentication and role-based authorization remain pending.
+Authentication and role-based authorization remain pending. Database security does not replace backend authorization.
 
 For more information, see the [Backend documentation](backend/README.md).
 
@@ -198,7 +230,7 @@ For more information, see the [Backend documentation](backend/README.md).
 From the frontend directory:
 
 ```bash
-ng test --watch=false
+npm run test -- --watch=false
 ```
 
 ### Backend
@@ -215,6 +247,22 @@ npm run test:cov
 Integration tests require a configured development or test database.
 
 Persistence tests use transactions and rollback to avoid leaving temporary records in the database.
+
+### Frontend Test Results
+
+Baseline recorded on December 16, 2026, after the Angular 22 upgrade.
+
+| Metric | Result |
+| --- | ---: |
+| Test files passed | 21/21 |
+| Tests passed | 39/39 |
+| Routing tests passed | 18/18 |
+| Production build | Successful |
+| npm audit | 0 vulnerabilities |
+
+All existing frontend tests passed after the framework upgrade and the adoption of OnPush change detection.
+
+Routing tests are included in the total frontend test count.
 
 ### Backend Test Results
 
@@ -242,12 +290,25 @@ Generated Prisma Client files, test files and the application entry point are ex
 
 Coverage and test results will be updated as business functionalities are implemented.
 
+### Testing Strategy
+
+As business functionalities are developed, the testing strategy will include:
+
+- Unit tests for business logic.
+- Component and routing tests.
+- Database integration tests.
+- Frontend-to-backend integration tests.
+- Gherkin acceptance scenarios linked to business rules.
+- End-to-end tests.
+- Accessibility testing.
+- Test coverage measurement.
+
 ## Build
 
 Frontend:
 
 ```bash
-ng build
+npm run build
 ```
 
 Backend:
@@ -293,7 +354,8 @@ noi/
 |   |   |       |-- pipes/
 |   |   |       `-- utils/
 |   |-- angular.json
-|   `-- package.json
+|   |-- package.json
+|   `-- README.md
 |-- backend/
 |   |-- prisma/
 |   |   |-- migrations/
@@ -327,6 +389,8 @@ A business feature is considered complete when the applicable criteria are satis
 - Appropriate automated tests are implemented.
 - Errors, validations and permissions are handled.
 - Responsive design and accessibility are verified.
+- Modern Angular APIs are used where appropriate.
+- Reactive state management and component responsibilities are justified.
 - Technical and functional documentation is updated.
 - Code review, tests and build validation are successful.
 - Changes are integrated into develop through a Pull Request.
@@ -350,16 +414,21 @@ A business feature is considered complete when the applicable criteria are satis
 - [x] Row Level Security activation.
 - [x] Initial backend automated tests.
 - [x] Initial backend unit test coverage.
+- [x] Angular 22 and TypeScript 6 upgrade.
+- [x] OnPush change detection adoption.
+- [x] Frontend regression testing after framework upgrade.
+- [x] Frontend dependency security audit.
 
 ### Pending
 
 - [ ] Early deployment validation.
-- [ ] Angular version and modern API review.
+- [ ] Apply and evaluate modern Angular APIs during business feature development.
 - [ ] Authentication and authorization.
 - [ ] Frontend and backend integration.
 - [ ] Business functionalities.
 - [ ] Responsive user interface and accessibility.
 - [ ] Gherkin scenarios and extended testing.
+- [ ] Frontend test coverage measurement.
 - [ ] Final documentation and technical presentation.
 - [ ] Production deployment.
 
@@ -369,9 +438,19 @@ The project follows a simplified Git Flow strategy:
 
 - `main`: Stable version of the application.
 - `develop`: Integration branch for development.
-- `feature/*`: Independent branches for new functionalities and development tasks.
+- `feature/*`: Independent branches for new functionalities.
+- `chore/*`: Technical maintenance and dependency updates.
+- `fix/*`: Bug fixes.
 
 Changes are integrated into `develop` through Pull Requests.
+
+## Documentation
+
+- [Frontend documentation](frontend/README.md)
+- [Backend documentation](backend/README.md)
+- [Angular documentation](https://angular.dev/)
+- [NestJS documentation](https://docs.nestjs.com/)
+- [Prisma documentation](https://www.prisma.io/docs)
 
 ## Author
 
