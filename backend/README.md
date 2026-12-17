@@ -4,7 +4,7 @@ REST API for NOI, an animal adoption platform developed as a final project at IT
 
 ## Project Status
 
-In development - backend foundation and database persistence implemented.
+In development - backend foundation, database persistence and early public deployment validated.
 
 ## Technologies
 
@@ -38,15 +38,16 @@ Prisma Client is generated automatically after installation and before building 
 
 Create a `.env` file using `.env.example` as a reference.
 
-Configure the following variable:
+Configure the following variables:
 
 ```env
 DATABASE_URL=""
+FRONTEND_URL="http://localhost:4200"
 ```
 
 Use a valid PostgreSQL connection string.
 
-Never commit environment variables or database credentials.
+Never commit real environment variables or database credentials. Keep secrets in the local `.env` file or the hosting provider’s environment settings. Render supplies `PORT`; the local fallback is 3000.
 
 ## Development Server
 
@@ -55,6 +56,28 @@ npm run start:dev
 ```
 
 The API runs at http://localhost:3000.
+
+## Public Deployment
+
+- API: https://noi-backend.onrender.com
+- Frontend: https://noi-roan.vercel.app
+- Database: PostgreSQL hosted by Supabase.
+
+Render uses the `backend` directory. The application can be built with `npm ci` followed by `npm run build`, and started with `npm run start:prod`. Configure `DATABASE_URL` securely and set `FRONTEND_URL` to `https://noi-roan.vercel.app` (without a trailing slash). CORS permits the configured frontend origin; it is not an authentication mechanism.
+
+The free Render service may sleep when idle, so the first request can take longer. The initial deployment was validated on December 17, 2026, including a successful frontend connectivity check in Safari over mobile data. Brave reported `ERR_BLOCKED_BY_CLIENT`; the exact blocking rule remains unconfirmed.
+
+The deployment currently represents a technical baseline, not a finished product. The deployment branch must be aligned with `develop` before deleting the temporary feature branch.
+
+## Health Checks
+
+| Endpoint | Purpose | Expected response |
+| --- | --- | --- |
+| `GET /` | Initial API endpoint | 200, Hello World |
+| `GET /health` | Liveness | 200, status ok |
+| `GET /health/ready` | Database readiness | 200, status ok and database up; 503 if the query fails |
+
+Readiness executes `SELECT 1` through Prisma. Database failures return a sanitized response without exposing credentials. Prisma also connects during application startup, so an unavailable database can prevent startup. Shutdown hooks support connection cleanup.
 
 ## Architecture
 
@@ -161,7 +184,7 @@ Unit tests validate individual components and services without requiring a live 
 npm run test:e2e
 ```
 
-The current end-to-end test validates the initial HTTP endpoint using an isolated database provider.
+The four end-to-end tests validate the initial HTTP endpoint, liveness, successful readiness and readiness failure (HTTP 503), using a mocked Prisma provider. They do not validate live CORS or database connectivity; these were checked separately.
 
 ### Integration Tests
 
@@ -188,14 +211,14 @@ Persistence tests use transactions and rollback to prevent temporary test record
 
 ### Test Results
 
-Baseline recorded on December 16, 2026.
+Updated on December 17, 2026.
 
 | Test Type | Passed | Total |
 | --- | ---: | ---: |
-| Unit | 5 | 5 |
-| End-to-end | 1 | 1 |
+| Unit | 9 | 9 |
+| End-to-end | 4 | 4 |
 | Integration | 11 | 11 |
-| Total | 17 | 17 |
+| Total | 24 | 24 |
 
 ### Code Coverage
 
@@ -210,7 +233,7 @@ Coverage is measured using the V8 coverage provider.
 | Metric | Coverage |
 | --- | ---: |
 | Statements | 80% |
-| Branches | 75% |
+| Branches | 66.66% |
 | Functions | 100% |
 | Lines | 80% |
 
@@ -224,7 +247,7 @@ Reports are available in text, HTML and JSON formats.
 
 The HTML report is generated at `coverage/index.html`.
 
-These results represent the initial backend foundation, not the complete application. Coverage will be reviewed as new business functionalities are implemented.
+These results represent the backend foundation and health checks, not the complete application. Coverage will be reviewed as new business functionalities are implemented.
 
 ## Build
 
@@ -248,6 +271,10 @@ backend/
 |   |-- migrations/
 |   `-- schema.prisma
 |-- src/
+|   |-- health/
+|   |   |-- health.controller.ts
+|   |   |-- health.controller.spec.ts
+|   |   `-- health.module.ts
 |   |-- generated/
 |   |   `-- prisma/
 |   |-- prisma/
@@ -285,15 +312,21 @@ Generated Prisma Client files are excluded from version control and recreated au
 - Database integrity constraints implemented.
 - Row Level Security enabled.
 - Unit, end-to-end and integration tests passing.
-- Initial unit test coverage measured.
+- Unit test coverage measured.
+- Health and readiness endpoints implemented and tested.
+- CORS configured through environment variables.
+- Public deployment and frontend connectivity validated.
 
 ## Next Steps
 
-- Early deployment validation.
+- Align deployment branches with develop after merging the deployment PR.
 - Authentication with Firebase Authentication.
 - Role-based authorization.
 - Business modules and REST endpoints.
-- Frontend and backend integration.
+- Deliver complete business flows integrating frontend, backend, authentication and persistence.
+- Coordinate UI implementation with NOI’s visual identity.
+- Review the entity-relationship diagram with the mentor and align the sitemap, map/calendar, statistics, NOI Match and shelter access decisions.
+- Avoid expanding infrastructure without a business requirement.
 - Gherkin scenarios linked to business rules.
 - Extended integration and end-to-end testing.
 - Continuous documentation and coverage updates.
