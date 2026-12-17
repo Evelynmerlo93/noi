@@ -2,17 +2,26 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { HealthService } from './core/services/health';
 
 describe('Application routing', () => {
     beforeEach(() => {
         TestBed.configureTestingModule({
-            providers: [provideRouter(routes)],
+            providers: [
+                provideRouter(routes),
+                {
+                    provide: HealthService,
+                    useValue: {
+                        getReadiness: vi.fn(),
+                    },
+                },
+            ],
         });
     });
 
     // Public routes
     it.each([
-        ['/', 'home works!'],
+        ['/', 'API connection test'],
         ['/adoptar', 'cat-list works!'],
         ['/adoptar/1', 'cat-detail works!'],
         ['/auth', 'auth works!'],

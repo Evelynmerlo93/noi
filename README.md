@@ -10,11 +10,19 @@ This project is part of the final project of the Front-End Development specializ
 
 ## Project Status
 
-Currently in development.
+Currently in development. An initial technical deployment is publicly available. Business features and the final visual identity are not yet implemented.
 
 The initial frontend architecture, backend foundation and database persistence have been implemented.
 
 The frontend has been upgraded to Angular 22 and TypeScript 6, adopting modern Angular practices and OnPush change detection.
+
+## Live Technical Demo
+
+- Frontend (Vercel): https://noi-roan.vercel.app
+- Backend (Render): https://noi-backend.onrender.com
+- Database readiness: https://noi-backend.onrender.com/health/ready
+
+The current interface is a temporary technical connectivity test, not the final product.
 
 ## Technologies
 
@@ -39,6 +47,12 @@ The frontend has been upgraded to Angular 22 and TypeScript 6, adopting modern A
 - Supertest
 - Oxlint
 - Prettier
+
+### Hosting
+
+- Vercel (Hobby): Angular frontend.
+- Render (Free): NestJS backend.
+- Supabase: managed PostgreSQL database.
 
 ### Planned Integrations
 
@@ -81,7 +95,7 @@ cd backend
 npm install
 ```
 
-Create a `.env` file using `backend/.env.example` as a reference and configure the `DATABASE_URL` variable.
+Create a `.env` file using `backend/.env.example` as a reference and configure `DATABASE_URL` and `FRONTEND_URL` (`http://localhost:4200` for local development).
 
 Never commit environment variables or database credentials.
 
@@ -143,16 +157,17 @@ Currently implemented:
 - Lazy-loaded routes.
 - Feature-based architecture.
 - Automated component and routing tests with Vitest.
+- Signals for connectivity state.
+- Dependency injection using `inject()`.
+- Modern template control flow using `@switch`.
+- HttpClient and RxJS interoperability using `takeUntilDestroyed`.
 
 Planned practices for business feature development:
 
-- Signals for reactive state management.
-- Computed signals for derived state.
+- Signals and computed signals for business and derived state.
+- Modern template control flow using `@if` and `@for` where appropriate.
 - Signal-based inputs and modern outputs.
-- Dependency injection using `inject()`.
-- Modern template control flow using `@if`, `@for` and `@switch`.
 - Functional guards and interceptors.
-- RxJS and Signals interoperability.
 - Modern form APIs where appropriate.
 - Deferred loading where appropriate.
 - Accessible and reusable UI components.
@@ -172,7 +187,7 @@ The backend follows a modular architecture using NestJS.
 
 PrismaService manages the connection between NestJS and PostgreSQL.
 
-### Planned Communication Flow
+### Implemented Communication Flow
 
 ```text
 Angular
@@ -188,7 +203,53 @@ Prisma ORM
 PostgreSQL (hosted on Supabase)
 ```
 
-The backend-to-database connection is implemented. Frontend-to-backend integration and authentication are planned for subsequent development stages.
+The technical connectivity flow is implemented and validated locally and through the public deployment. Authentication and business feature integration remain pending.
+
+## Early Deployment
+
+### Backend — Render
+
+- Root directory: `backend`.
+- Node.js runtime: 24.24.0.
+- Build: `npm ci && npm run build`.
+- Start: `npm run start:prod`.
+- Runtime configuration: `DATABASE_URL`, `FRONTEND_URL` and the platform-provided `PORT`.
+- CORS allows the configured frontend origin.
+- Database credentials are stored in backend environment variables, never in the frontend or Git repository.
+
+### Frontend — Vercel
+
+- Root directory: `frontend`.
+- Framework: Angular.
+- Build output: `dist/frontend/browser`.
+- `frontend/vercel.json` configures the output directory and SPA routing.
+- The production Angular environment points to the public Render API.
+- The development Angular environment points to the local API.
+
+### Health Endpoints
+
+| Endpoint | Purpose | Expected result |
+| --- | --- | --- |
+| `GET /health` | Application liveness | HTTP 200, status ok |
+| `GET /health/ready` | Database readiness | HTTP 200 when available; HTTP 503 when unavailable |
+
+The readiness endpoint executes a lightweight database query through Prisma. The temporary Angular home page displays idle, loading, success and error states and allows manual retry.
+
+### Deployment Validation — December 17, 2026
+
+- Render deployment succeeded.
+- Vercel deployment succeeded after correcting the build output directory.
+- Public API and health endpoints responded successfully.
+- The Angular frontend successfully connected to the API and database from Safari on an iPhone using 5G.
+- Direct navigation to `/adoptar` was validated, including the SPA routing check.
+- Local connectivity failure and recovery were manually tested.
+
+### Known Limitations
+
+- Render's free instance may sleep during inactivity, delaying the first request by 50 seconds or more.
+- Brave returned `ERR_BLOCKED_BY_CLIENT` during connectivity testing. Safari succeeded; the specific browser blocking rule has not been identified.
+- The initial deployment uses the temporary `feature/early-deployment` branch. Both hosting services must be switched to `develop` after the pull request is merged and before the temporary branch is deleted.
+- This is a technical deployment, not a production-ready adoption platform.
 
 ## Database
 
@@ -290,6 +351,14 @@ Generated Prisma Client files, test files and the application entry point are ex
 
 Coverage and test results will be updated as business functionalities are implemented.
 
+### Early Deployment Test Evidence
+
+The deployment work adds HTTP service tests, connectivity state handling, health endpoint tests and database readiness checks. Backend test runs recorded 9 unit, 4 end-to-end and 11 integration tests passing. Backend unit coverage was 80% statements, 66.66% branches, 100% functions and 80% lines.
+
+The frontend HTTP service test run recorded 42 passing tests across 22 files before the subsequent home-page validation work. These are intermediate results, not a final deployment regression count.
+
+Manual public deployment checks are documented in the Early Deployment section. They do not replace automated business-flow end-to-end tests.
+
 ### Testing Strategy
 
 As business functionalities are developed, the testing strategy will include:
@@ -353,6 +422,7 @@ noi/
 |   |   |       |-- directives/
 |   |   |       |-- pipes/
 |   |   |       `-- utils/
+|   |-- vercel.json
 |   |-- angular.json
 |   |-- package.json
 |   `-- README.md
@@ -362,6 +432,7 @@ noi/
 |   |   `-- schema.prisma
 |   |-- src/
 |   |   |-- prisma/
+|   |   |-- health/
 |   |   |-- app.controller.ts
 |   |   |-- app.controller.spec.ts
 |   |   |-- app.module.ts
@@ -417,20 +488,30 @@ A business feature is considered complete when the applicable criteria are satis
 - [x] Angular 22 and TypeScript 6 upgrade.
 - [x] OnPush change detection adoption.
 - [x] Frontend regression testing after framework upgrade.
-- [x] Frontend dependency security audit.
+- [x] Frontend dependency security audit (Angular upgrade baseline).
+- [x] API health and database readiness endpoints.
+- [x] Local frontend-to-backend connectivity.
+- [x] Initial public backend and frontend deployment.
+- [x] Public connectivity and SPA navigation validation.
 
 ### Pending
 
-- [ ] Early deployment validation.
+- [ ] Merge early deployment changes and switch hosting branches to `develop`.
 - [ ] Apply and evaluate modern Angular APIs during business feature development.
 - [ ] Authentication and authorization.
-- [ ] Frontend and backend integration.
+- [ ] End-to-end integration of business functionalities.
 - [ ] Business functionalities.
+- [ ] Apply a distinctive NOI visual identity to the main screens.
 - [ ] Responsive user interface and accessibility.
+- [ ] Align the sitemap, entity-relationship diagram, stories and pending product decisions.
 - [ ] Gherkin scenarios and extended testing.
 - [ ] Frontend test coverage measurement.
 - [ ] Final documentation and technical presentation.
-- [ ] Production deployment.
+- [ ] Final production release.
+
+### Next Development Priorities
+
+Following the mentor review on December 17, 2026, the next priorities are a recognizable visual identity and a complete business flow integrating frontend, backend, permissions and persistence. Further technical preparation should be limited to what is needed to deliver those features.
 
 ## Git Workflow
 

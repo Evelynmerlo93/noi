@@ -1,1 +1,29 @@
-<p>home works!</p>
+<section>
+  <h1>NOI</h1>
+  <h2>API connection test</h2>
+
+  <button
+    type="button"
+    (click)="checkConnection()"
+    [disabled]="healthState() === 'loading'"
+  >
+    Check connection
+  </button>
+
+  <div role="status" aria-live="polite">
+    @switch (healthState()) {
+      @case ('idle') {
+        <p>Connection has not been checked yet.</p>
+      }
+      @case ('loading') {
+        <p>Checking connection...</p>
+      }
+      @case ('success') {
+        <p>API and database are connected successfully.</p>
+      }
+      @case ('error') {
+        <p>Unable to connect to the API or database.</p>
+      }
+    }
+  </div>
+</section>

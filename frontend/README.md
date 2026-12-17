@@ -22,7 +22,9 @@ Additional technologies:
 
 - SCSS
 - Angular Router
-- Angular Signals (planned for reactive business features)
+- Angular Signals
+- Angular HttpClient
+- Vercel
 
 ## Installation
 
@@ -112,21 +114,33 @@ The application uses modern Angular architecture and APIs.
 - Nested and dynamic routes.
 - Feature-based organization.
 - Automated component and routing tests.
+- Signals for connection state, dependency injection with `inject()`, and template control flow with `@switch`.
+- RxJS subscription cleanup with `takeUntilDestroyed`.
+- HTTP requests using `provideHttpClient()` and a dedicated health service.
 
 ### Planned Practices
 
-- Signals for reactive state management.
 - Computed signals for derived state.
 - Signal-based inputs and modern outputs.
-- Dependency injection using inject().
-- Modern template control flow.
 - Functional guards and interceptors.
-- RxJS and Signals interoperability.
 - Modern form APIs.
 - Accessible and reusable UI components.
 - Deferred loading where appropriate.
 
 These practices will be introduced according to the requirements of each business feature.
+
+## API Integration
+
+`HealthService` sends a GET request to `/health/ready` through Angular HttpClient. The temporary Home page uses a signal to represent idle, loading, success and error states, prevents duplicate requests while loading and allows manual retry. The readiness endpoint checks database connectivity through NestJS and Prisma. This is a technical connectivity test, not a completed business feature.
+
+### Environments
+
+| Environment | API URL |
+| --- | --- |
+| Development | `http://localhost:3000` |
+| Production | `https://noi-backend.onrender.com` |
+
+Angular environment files are public build-time configuration; never put credentials in them. The backend CORS configuration must allow the frontend origin.
 
 ## Angular 22 Upgrade
 
@@ -191,13 +205,17 @@ Baseline recorded on December 16, 2026.
 
 All existing tests passed after the Angular 22 upgrade.
 
+Updated results recorded on December 17, 2026: 22/22 test files and 48/48 tests passed. New tests cover HTTP success and failure, Home connection states, retry and duplicate request prevention.
+
+Run coverage with `npx ng test --watch=false --coverage`. The coverage percentage is not recorded here because the final report has not been verified.
+
 ### Planned Testing Improvements
 
 - Business logic unit tests.
 - Frontend integration tests.
 - Frontend-to-backend integration tests.
 - Gherkin acceptance scenarios.
-- Test coverage measurement.
+- Review and document coverage results.
 - End-to-end testing.
 - Accessibility testing.
 
@@ -210,10 +228,20 @@ npm run build
 Build artifacts are generated in:
 
 ```text
-dist/frontend/
+dist/frontend/browser/
 ```
 
 The production build was successfully validated after the Angular 22 upgrade.
+
+## Early Deployment
+
+Public frontend: https://noi-roan.vercel.app
+
+Vercel uses `frontend` as the project root. The `vercel.json` file defines `npm ci`, `npm run build`, the output directory `dist/frontend/browser`, and a rewrite to `/index.html` for SPA navigation.
+
+The deployment was validated on December 17, 2026: the public Home page loaded, the API and database connectivity check succeeded in Safari over mobile data, and direct navigation and reload at `/adoptar` worked. Brave reported `ERR_BLOCKED_BY_CLIENT`; the exact blocking rule was not established. Render free-tier startup can delay the first request.
+
+The deployment branch must be switched to `develop` after the pull request is merged and verified, before deleting the temporary branch.
 
 ## Dependency Security
 
@@ -223,7 +251,7 @@ Run the dependency security audit:
 npm audit
 ```
 
-The frontend audit reported zero vulnerabilities on December 16, 2026.
+The frontend audit reported zero vulnerabilities on December 16 and December 17, 2026.
 
 ## Current Status
 
@@ -240,14 +268,16 @@ The frontend audit reported zero vulnerabilities on December 16, 2026.
 - [x] Initial automated tests.
 - [x] Production build validation.
 - [x] Dependency security audit.
+- [x] Early Vercel deployment and SPA route validation.
+- [x] Public API and database connectivity validation.
 
 ### Pending
 
-- [ ] Frontend deployment validation.
+- [ ] Switch deployment branch to develop and verify again.
 - [ ] Design system and reusable UI components.
 - [ ] Firebase Authentication.
 - [ ] Route protection and role-based access.
-- [ ] Backend API integration.
+- [ ] Business feature API integration.
 - [ ] Animal catalog and filters.
 - [ ] Favorites.
 - [ ] Adoption requests.
@@ -258,6 +288,10 @@ The frontend audit reported zero vulnerabilities on December 16, 2026.
 - [ ] Dashboard and statistics.
 - [ ] Responsive design and accessibility.
 - [ ] Extended automated testing.
+
+## Next Priorities
+
+Following mentor feedback, prioritize a recognizable NOI visual identity across the main screens, including typography, composition, imagery, navigation and accessible reusable components. Complete business features end to end across Angular, NestJS and PostgreSQL before expanding technical infrastructure. Align the sitemap and pending product decisions with the agreed MVP.
 
 ## Documentation
 
