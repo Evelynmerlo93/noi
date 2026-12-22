@@ -8,6 +8,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { HealthService } from '../../../../core/services/health';
+import { AuthService } from '../../../../core/services/auth';
 
 type HealthState = 'idle' | 'loading' | 'success' | 'error';
 
@@ -20,9 +21,13 @@ type HealthState = 'idle' | 'loading' | 'success' | 'error';
 })
 export class Home {
   private readonly healthService = inject(HealthService);
+  private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly healthState = signal<HealthState>('idle');
+
+  protected readonly user = this.authService.user;
+  protected readonly isInitializing = this.authService.isInitializing;
 
   protected checkConnection(): void {
     if (this.healthState() === 'loading') {

@@ -1,8 +1,12 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import type { User } from 'firebase/auth';
+
 import { routes } from './app.routes';
 import { HealthService } from './core/services/health';
+import { AuthService } from './core/services/auth';
 
 describe('Application routing', () => {
     beforeEach(() => {
@@ -13,6 +17,13 @@ describe('Application routing', () => {
                     provide: HealthService,
                     useValue: {
                         getReadiness: vi.fn(),
+                    },
+                },
+                {
+                    provide: AuthService,
+                    useValue: {
+                        user: signal<User | null>(null),
+                        isInitializing: signal(false),
                     },
                 },
             ],

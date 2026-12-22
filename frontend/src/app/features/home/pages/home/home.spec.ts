@@ -1,8 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
+import type { User } from 'firebase/auth';
 
 import { Home } from './home';
 import { HealthService } from '../../../../core/services/health';
+import { AuthService } from '../../../../core/services/auth';
 import { HealthResponse } from '../../../../core/models/health.model';
 
 describe('Home', () => {
@@ -12,6 +15,11 @@ describe('Home', () => {
 
   const healthServiceMock = {
     getReadiness: vi.fn(),
+  };
+
+  const authServiceMock = {
+    user: signal<User | null>(null),
+    isInitializing: signal(true),
   };
 
   const successResponse: HealthResponse = {
@@ -29,8 +37,17 @@ describe('Home', () => {
       .textContent.trim();
   }
 
+  function getAuthStatus(): string {
+    return fixture.nativeElement
+      .querySelectorAll('[role="status"]')[1]
+      .textContent.trim();
+  }
+
   beforeEach(async () => {
     vi.resetAllMocks();
+
+    authServiceMock.user.set(null);
+    authServiceMock.isInitializing.set(true);
 
     response$ = new Subject<HealthResponse>();
 
@@ -44,6 +61,10 @@ describe('Home', () => {
         {
           provide: HealthService,
           useValue: healthServiceMock,
+        },
+        {
+          provide: AuthService,
+          useValue: authServiceMock,
         },
       ],
     }).compileComponents();
@@ -149,5 +170,37 @@ describe('Home', () => {
 
     expect(healthServiceMock.getReadiness)
       .toHaveBeenCalledTimes(1);
+  });
+
+  it('should display the authentication initialization state', () => {
+    expect(getAuthStatus()).toContain(
+      'Initializing Firebase Authentication...',
+    );
+  });
+
+  it('should display the unauthenticated state', async () => {
+    authServiceMock.isInitializing.set(false);
+
+    await fixture.whenStable();
+
+    expect(getAuthStatus()).toContain(
+      'Authentication initialized. No user is signed in.',
+    );
+  });
+
+  it('should display the authenticated state', async () => {
+    authServiceMock.user.set({
+      uid: 'test-user-001',
+      email: 'adopter@example.com',
+      emailVerified: true,
+    } as User);
+
+    authServiceMock.isInitializing.set(false);
+
+    await fixture.whenStable();
+
+    expect(getAuthStatus()).toContain(
+      'User is authenticated.',
+    );
   });
 });
