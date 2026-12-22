@@ -27,3 +27,17 @@
     }
   </div>
 </section>
+
+<section>
+  <h2>Firebase Authentication test</h2>
+
+  <div role="status" aria-live="polite">
+    @if (isInitializing()) {
+      <p>Initializing Firebase Authentication...</p>
+    } @else if (user()) {
+      <p>User is authenticated.</p>
+    } @else {
+      <p>Authentication initialized. No user is signed in.</p>
+    }
+  </div>
+</section>
