@@ -1,0 +1,66 @@
+:host {
+    display: block;
+}
+
+.registration {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 32px 20px;
+}
+
+h1 {
+    margin-bottom: 24px;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+input:not([type='checkbox']) {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #aaa;
+    border-radius: 6px;
+    font: inherit;
+}
+
+.terms {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.form-error {
+    color: #b42318;
+    font-size: 0.875rem;
+}
+
+button {
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 6px;
+    background: #333;
+    color: white;
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+.registration-success {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}

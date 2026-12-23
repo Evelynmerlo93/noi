@@ -1,8 +1,8 @@
-
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
+
 import { AppModule } from '../src/app.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { FirebaseService } from '../src/firebase/firebase.service.js';
@@ -12,6 +12,10 @@ describe('Application (e2e)', () => {
 
   const prismaMock = {
     $queryRaw: vi.fn(),
+    user: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+    },
   };
 
   const firebaseMock = {
@@ -158,6 +162,136 @@ describe('Application (e2e)', () => {
       expect(firebaseMock.verifyIdToken).toHaveBeenCalledExactlyOnceWith(
         'unverified-token',
       );
+    });
+  });
+
+  describe('Registration (POST /auth/register/adopter)', () => {
+    const validData = {
+      firstName: 'Test',
+      lastName: 'Adopter',
+      locality: 'Barcelona',
+      acceptTerms: true,
+    };
+
+    const profile = {
+      id: 'database-user-123',
+      firstName: 'Test',
+      lastName: 'Adopter',
+      email: 'adopter@example.com',
+      locality: 'Barcelona',
+      role: 'ADOPTER',
+      createdAt: '2026-12-23T12:00:00.000Z',
+      updatedAt: '2026-12-23T12:00:00.000Z',
+    };
+
+    beforeEach(() => {
+      firebaseMock.verifyIdToken.mockResolvedValue({
+        uid: 'firebase-user-123',
+        email: 'adopter@example.com',
+        email_verified: false,
+      });
+
+      prismaMock.user.findUnique.mockResolvedValue(null);
+      prismaMock.user.create.mockResolvedValue(profile);
+    });
+
+    it('should return 200 and create an adopter profile', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/register/adopter')
+        .set('Authorization', 'Bearer valid-token')
+        .send(validData)
+        .expect(200)
+        .expect(profile);
+
+      expect(prismaMock.user.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          data: {
+            firebaseUid: 'firebase-user-123',
+            firstName: 'Test',
+            lastName: 'Adopter',
+            email: 'adopter@example.com',
+            locality: 'Barcelona',
+            role: 'ADOPTER',
+          },
+        }),
+      );
+    });
+
+    it('should reject registration without a token', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/register/adopter')
+        .send(validData)
+        .expect(401);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject registration with an invalid token', async () => {
+      firebaseMock.verifyIdToken.mockRejectedValue(
+        new Error('Invalid token'),
+      );
+
+      await request(app.getHttpServer())
+        .post('/auth/register/adopter')
+        .set('Authorization', 'Bearer invalid-token')
+        .send(validData)
+        .expect(401);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { firstName: '' },
+      { lastName: '   ' },
+      { locality: 123 },
+      { firstName: undefined },
+      { acceptTerms: false },
+      { role: 'ADMIN' },
+      { email: 'another@example.com' },
+      { password: 'unexpected-password' },
+    ])(
+      'should reject invalid registration data: %j',
+      async (invalidData) => {
+        await request(app.getHttpServer())
+          .post('/auth/register/adopter')
+          .set('Authorization', 'Bearer valid-token')
+          .send({
+            ...validData,
+            ...invalidData,
+          })
+          .expect(400);
+
+        expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+        expect(prismaMock.user.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should return the existing profile on registration retry', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(profile);
+
+      await request(app.getHttpServer())
+        .post('/auth/register/adopter')
+        .set('Authorization', 'Bearer valid-token')
+        .send(validData)
+        .expect(200)
+        .expect(profile);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject an existing account with another role', async () => {
+      prismaMock.user.findUnique.mockResolvedValue({
+        ...profile,
+        role: 'ADMIN',
+      });
+
+      await request(app.getHttpServer())
+        .post('/auth/register/adopter')
+        .set('Authorization', 'Bearer valid-token')
+        .send(validData)
+        .expect(409);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
     });
   });
 

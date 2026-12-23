@@ -1,17 +1,28 @@
 import {
+    Body,
     Controller,
     Get,
+    HttpCode,
+    HttpStatus,
+    Post,
     Req,
     UseGuards,
     UnauthorizedException,
+    ValidationPipe,
 } from '@nestjs/common';
+
 import {
     FirebaseAuthGuard,
     type AuthenticatedRequest,
 } from '../firebase/guards/firebase-auth/firebase-auth.guard.js';
 
+import { AuthService } from './auth.service.js';
+import { RegisterAdopterDto } from './dto/register-adopter.dto.js';
+
 @Controller('auth')
 export class AuthController {
+    constructor(private readonly authService: AuthService) { }
+
     @Get('me')
     @UseGuards(FirebaseAuthGuard)
     getMe(@Req() request: AuthenticatedRequest) {
@@ -26,5 +37,28 @@ export class AuthController {
             email: user.email ?? null,
             emailVerified: user.email_verified ?? false,
         };
+    }
+
+    @Post('register/adopter')
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(FirebaseAuthGuard)
+    registerAdopter(
+        @Req() request: AuthenticatedRequest,
+        @Body(
+            new ValidationPipe({
+                transform: true,
+                whitelist: true,
+                forbidNonWhitelisted: true,
+            }),
+        )
+        dto: RegisterAdopterDto,
+    ) {
+        const user = request.user;
+
+        if (!user) {
+            throw new UnauthorizedException();
+        }
+
+        return this.authService.registerAdopter(user, dto);
     }
 }
