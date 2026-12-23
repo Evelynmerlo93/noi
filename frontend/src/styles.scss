@@ -1,1 +1,92 @@
-/* You can add global styles to this file, and also import other style files */
+@use '@fontsource-variable/bricolage-grotesque';
+@use '@fontsource-variable/dm-sans';
+
+// NOI — Design tokens
+:root {
+    // Brand colors
+--color-primary: #453560;
+--color-secondary: #BBCE9F;
+    --color-background: #FAF9F6;
+    --color-lavender: #EDE7F7;
+    --color-accent: #F2C18D;
+
+    // Neutral colors
+    --color-surface: #FFFFFF;
+    --color-text: #292532;
+    --color-text-muted: #706B78;
+    --color-border: #DCD8E2;
+
+    // Semantic colors
+    --color-error: #B33A3A;
+    --color-success: #2B533E;
+
+    // Typography
+    --font-heading: 'Bricolage Grotesque Variable', sans-serif;
+    --font-body: 'DM Sans Variable', sans-serif;
+
+    // Border radius
+    --radius-sm: 8px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-full: 999px;
+}
+
+// Global reset
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+// Headings
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--color-primary);
+}
+
+// Form elements
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+a {
+    color: var(--color-primary);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+::selection {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+}
