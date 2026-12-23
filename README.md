@@ -10,19 +10,24 @@ This project is part of the final project of the Front-End Development specializ
 
 ## Project Status
 
-Currently in development. An initial technical deployment is publicly available. Business features and the final visual identity are not yet implemented.
+Currently in development.
 
-The initial frontend architecture, backend foundation and database persistence have been implemented.
+The initial frontend architecture, backend foundation, database persistence, public technical deployment and authentication infrastructure have been implemented.
 
 The frontend has been upgraded to Angular 22 and TypeScript 6, adopting modern Angular practices and OnPush change detection.
+
+Firebase Authentication has been integrated into the frontend and backend and validated with a real ID token in production.
+
+Business functionalities, role-based authorization and the application of NOI's visual identity to the main screens remain in development.
 
 ## Live Technical Demo
 
 - Frontend (Vercel): https://noi-roan.vercel.app
 - Backend (Render): https://noi-backend.onrender.com
+- API health: https://noi-backend.onrender.com/health
 - Database readiness: https://noi-backend.onrender.com/health/ready
 
-The current interface is a temporary technical connectivity test, not the final product.
+The current interface is a temporary technical validation page, not the final product.
 
 ## Technologies
 
@@ -33,7 +38,9 @@ The current interface is a temporary technical connectivity test, not the final 
 - TypeScript 6.0.3
 - SCSS
 - Angular Router
+- Angular Signals
 - RxJS 7.8.2
+- Firebase SDK 13.5.1
 - Vitest 4.1.12
 
 ### Backend
@@ -43,30 +50,33 @@ The current interface is a temporary technical connectivity test, not the final 
 - TypeScript 6
 - Prisma ORM 7
 - PostgreSQL (Supabase)
+- Firebase Admin SDK 14.7.0
 - Vitest
 - Supertest
 - Oxlint
 - Prettier
 
-### Hosting
+### Hosting and External Services
 
 - Vercel (Hobby): Angular frontend.
 - Render (Free): NestJS backend.
 - Supabase: managed PostgreSQL database.
+- Firebase Authentication (Spark): user authentication.
 
 ### Planned Integrations
 
-- Firebase Authentication
-- Cloudinary
-- Artificial intelligence for adoption recommendations
-- Interactive map and activity calendar
+- Cloudinary.
+- Artificial intelligence for adoption recommendations.
+- Interactive map and activity calendar.
+- Data visualization for dashboards and statistics.
 
 ## Prerequisites
 
-- Node.js 24 LTS
-- npm
-- Git
-- PostgreSQL database
+- Node.js 24 LTS.
+- npm.
+- Git.
+- PostgreSQL database.
+- Firebase project with email and password authentication enabled.
 
 Angular CLI 22 is installed as a local frontend dependency.
 
@@ -86,6 +96,10 @@ cd frontend
 npm install
 ```
 
+Configure the Firebase web application in `src/environments/firebase.config.ts`.
+
+The Angular environment files define the API URL for development and production.
+
 ### Backend
 
 From the project root:
@@ -95,9 +109,21 @@ cd backend
 npm install
 ```
 
-Create a `.env` file using `backend/.env.example` as a reference and configure `DATABASE_URL` and `FRONTEND_URL` (`http://localhost:4200` for local development).
+Create a `.env` file using `backend/.env.example` as a reference.
 
-Never commit environment variables or database credentials.
+Configure the following environment variables:
+
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection |
+| `FRONTEND_URL` | Allowed frontend origin |
+| `FIREBASE_PROJECT_ID` | Firebase project identifier |
+| `FIREBASE_CLIENT_EMAIL` | Firebase service account email |
+| `FIREBASE_PRIVATE_KEY` | Firebase Admin private key |
+
+For local development, set `FRONTEND_URL` to `http://localhost:4200`.
+
+Never commit private credentials, service account JSON files or the backend `.env` file.
 
 Prisma Client is generated automatically after installation and before building the backend.
 
@@ -107,7 +133,7 @@ Apply the database migrations to your development database:
 npx prisma migrate deploy --config prisma7.config.ts
 ```
 
-For additional database configuration, see the [Backend documentation](backend/README.md).
+For additional configuration, see the [Backend documentation](backend/README.md).
 
 ## Running the Application
 
@@ -139,7 +165,7 @@ NOI follows a client-server architecture with a clear separation of responsibili
 
 The frontend follows a feature-based architecture to ensure scalability, maintainability and separation of responsibilities.
 
-- **Core:** Global services, guards, interceptors and models.
+- **Core:** Global services, providers, guards, interceptors and models.
 - **Features:** Business functionalities organized by domain.
 - **Layouts:** Common page structures for different user roles.
 - **Shared:** Reusable components, directives, pipes and utility functions.
@@ -157,18 +183,20 @@ Currently implemented:
 - Lazy-loaded routes.
 - Feature-based architecture.
 - Automated component and routing tests with Vitest.
-- Signals for connectivity state.
+- Signals for connectivity and authentication state.
 - Dependency injection using `inject()`.
 - Modern template control flow using `@switch`.
 - HttpClient and RxJS interoperability using `takeUntilDestroyed`.
+- Functional HTTP interceptor.
+- Firebase SDK integration through dependency injection.
 
 Planned practices for business feature development:
 
 - Signals and computed signals for business and derived state.
-- Modern template control flow using `@if` and `@for` where appropriate.
+- Modern template control flow using `@if` and `@for`.
 - Signal-based inputs and modern outputs.
-- Functional guards and interceptors.
-- Modern form APIs where appropriate.
+- Functional route guards.
+- Signal Forms for the adopter registration flow.
 - Deferred loading where appropriate.
 - Accessible and reusable UI components.
 
@@ -181,43 +209,120 @@ The backend follows a modular architecture using NestJS.
 - **Modules:** Organize application functionalities.
 - **Controllers:** Handle HTTP requests.
 - **Services:** Manage business logic.
+- **Guards:** Protect endpoints and validate authentication.
+- **Firebase Admin SDK:** Verifies Firebase ID tokens.
 - **Prisma:** Provides type-safe database access.
 - **PostgreSQL:** Stores application data and enforces database integrity.
 - **Supabase:** Provides managed PostgreSQL hosting.
 
 PrismaService manages the connection between NestJS and PostgreSQL.
 
-### Implemented Communication Flow
+### Architecture Overview
 
-```text
-Angular
-   |
-   | HTTP / JSON
-   v
-NestJS REST API
-   |
-   v
-Prisma ORM
-   |
-   v
-PostgreSQL (hosted on Supabase)
+```mermaid
+flowchart TD
+    A[Angular Frontend] <-->|Authentication| F[Firebase Auth]
+    A -->|HTTP / JSON / ID Token| B[NestJS REST API]
+    B --> G[Firebase Auth Guard]
+    G --> S[Firebase Admin SDK]
+    S -->|Verify ID Token| F
+    B --> P[Prisma ORM]
+    P --> D[(PostgreSQL - Supabase)]
 ```
 
-The technical connectivity flow is implemented and validated locally and through the public deployment. Authentication and business feature integration remain pending.
+The technical connectivity and authentication infrastructure have been implemented and validated locally and through the public deployment.
 
-## Early Deployment
+Business feature integration and role-based authorization remain pending.
 
-### Backend — Render
+## Authentication
+
+Firebase Authentication is responsible for managing user credentials and identity.
+
+PostgreSQL is responsible for storing application profiles and business data.
+
+The planned relationship between both systems is established through the unique `firebaseUid` field in the User entity.
+
+### Frontend Authentication
+
+- Firebase SDK initialization through dependency injection.
+- Authentication service using Angular Signals.
+- Reactive authentication initialization and user state.
+- Functional HTTP interceptor that attaches Firebase ID tokens to requests directed to the NOI API.
+- External requests are excluded from token attachment.
+- Existing Authorization headers are preserved.
+
+### Backend Authentication
+
+- Firebase Admin SDK integration.
+- FirebaseService for token verification.
+- FirebaseAuthGuard for protected endpoints.
+- Protected `GET /auth/me` endpoint.
+- Rejection of missing, malformed, invalid and expired authentication tokens.
+
+### Authentication Endpoint
+
+| Endpoint | Authentication | Purpose |
+| --- | --- | --- |
+| `GET /auth/me` | Required | Returns the authenticated Firebase user's identity |
+
+The endpoint returns:
+
+- `uid`
+- `email`
+- `emailVerified`
+
+Expected responses:
+
+- HTTP 200: Valid Firebase ID token.
+- HTTP 401: Missing, malformed, invalid or expired token.
+
+### Authentication Scope
+
+The current implementation establishes the authentication foundation.
+
+The following functionalities remain pending:
+
+- Adopter registration form.
+- Login interface.
+- Logout integration with the final interface.
+- Creation and persistence of application user profiles.
+- Email verification workflow.
+- Password recovery.
+- Role-based authorization.
+- Resource ownership validation.
+
+Authentication verifies who the user is. Authorization determines which actions the user is allowed to perform.
+
+### Authentication Validation - December 23, 2026
+
+- Firebase Authentication configured with email and password.
+- Local authentication validated using a real Firebase ID token.
+- Firebase Admin credentials configured in Render.
+- Authentication changes merged into `develop` through Pull Request #7.
+- Frontend and backend deployments validated.
+- Production login tested through Firebase Authentication.
+- Protected production endpoint successfully returned authenticated user information.
+- Unauthenticated requests correctly returned HTTP 401.
+- Temporary Firebase test user removed after validation.
+- Private credentials excluded from the repository.
+
+This validation confirms the authentication infrastructure, not a complete registration or login flow through the user interface.
+
+## Deployment
+
+Both hosting services currently deploy from the `develop` branch.
+
+### Backend - Render
 
 - Root directory: `backend`.
 - Node.js runtime: 24.24.0.
 - Build: `npm ci && npm run build`.
 - Start: `npm run start:prod`.
-- Runtime configuration: `DATABASE_URL`, `FRONTEND_URL` and the platform-provided `PORT`.
+- Runtime configuration: database, frontend origin, Firebase Admin credentials and platform-provided `PORT`.
 - CORS allows the configured frontend origin.
-- Database credentials are stored in backend environment variables, never in the frontend or Git repository.
+- Private credentials are stored in secure backend environment variables.
 
-### Frontend — Vercel
+### Frontend - Vercel
 
 - Root directory: `frontend`.
 - Framework: Angular.
@@ -225,31 +330,38 @@ The technical connectivity flow is implemented and validated locally and through
 - `frontend/vercel.json` configures the output directory and SPA routing.
 - The production Angular environment points to the public Render API.
 - The development Angular environment points to the local API.
+- Firebase Authentication is initialized in the frontend.
 
-### Health Endpoints
+### API Endpoints
 
 | Endpoint | Purpose | Expected result |
 | --- | --- | --- |
-| `GET /health` | Application liveness | HTTP 200, status ok |
-| `GET /health/ready` | Database readiness | HTTP 200 when available; HTTP 503 when unavailable |
+| `GET /health` | Application liveness | HTTP 200 |
+| `GET /health/ready` | Database readiness | HTTP 200 or HTTP 503 |
+| `GET /auth/me` | Authenticated user identity | HTTP 200 or HTTP 401 |
 
-The readiness endpoint executes a lightweight database query through Prisma. The temporary Angular home page displays idle, loading, success and error states and allows manual retry.
+The readiness endpoint executes a lightweight database query through Prisma.
 
-### Deployment Validation — December 17, 2026
+The temporary Angular home page displays connectivity and authentication state.
+
+### Early Deployment Validation - December 17, 2026
 
 - Render deployment succeeded.
 - Vercel deployment succeeded after correcting the build output directory.
 - Public API and health endpoints responded successfully.
-- The Angular frontend successfully connected to the API and database from Safari on an iPhone using 5G.
-- Direct navigation to `/adoptar` was validated, including the SPA routing check.
-- Local connectivity failure and recovery were manually tested.
+- Frontend-to-backend and database connectivity validated.
+- Public connectivity validated through Safari on an iPhone using 5G.
+- Direct navigation to `/adoptar` validated.
+- Local connectivity failure and recovery tested.
+- Pull Request #6 merged into `develop`.
+- Hosting branches switched to `develop`.
 
 ### Known Limitations
 
 - Render's free instance may sleep during inactivity, delaying the first request by 50 seconds or more.
-- Brave returned `ERR_BLOCKED_BY_CLIENT` during connectivity testing. Safari succeeded; the specific browser blocking rule has not been identified.
-- The initial deployment uses the temporary `feature/early-deployment` branch. Both hosting services must be switched to `develop` after the pull request is merged and before the temporary branch is deleted.
+- Brave returned `ERR_BLOCKED_BY_CLIENT` during initial connectivity testing. Other browsers succeeded; the specific browser blocking rule was not identified.
 - This is a technical deployment, not a production-ready adoption platform.
+- Business functionalities and complete user-facing authentication flows remain pending.
 
 ## Database
 
@@ -266,13 +378,22 @@ Database migrations, relationships, indexes and integrity constraints are manage
 
 Row Level Security is enabled on all six application tables.
 
-Authentication and role-based authorization remain pending. Database security does not replace backend authorization.
+Implemented integrity constraints include:
+
+- Unique Firebase UID and user email.
+- Unique shelter NIF.
+- Unique relationship between a user account and a shelter.
+- Prevention of duplicate favorites for the same user and cat.
+- Prevention of duplicate active adoption requests for the same user and cat.
+- Prevention of multiple accepted adoption requests for the same cat.
+
+Role-based authorization remains pending. Database security does not replace backend authorization.
 
 For more information, see the [Backend documentation](backend/README.md).
 
 ## Planned Features
 
-- User registration, authentication and profile management.
+- User registration, login and profile management.
 - Animal catalog with search, filters and adoption priority.
 - Animal detail pages.
 - Favorites.
@@ -294,6 +415,12 @@ From the frontend directory:
 npm run test -- --watch=false
 ```
 
+For coverage:
+
+```bash
+npx ng test --watch=false --coverage
+```
+
 ### Backend
 
 From the backend directory:
@@ -303,61 +430,64 @@ npm run test
 npm run test:e2e
 npm run test:integration
 npm run test:cov
+npm run lint
 ```
 
 Integration tests require a configured development or test database.
 
 Persistence tests use transactions and rollback to avoid leaving temporary records in the database.
 
-### Frontend Test Results
+### Latest Test Results - Authentication Milestone
 
-Baseline recorded on December 16, 2026, after the Angular 22 upgrade.
-
-| Metric | Result |
-| --- | ---: |
-| Test files passed | 21/21 |
-| Tests passed | 39/39 |
-| Routing tests passed | 18/18 |
-| Production build | Successful |
-| npm audit | 0 vulnerabilities |
-
-All existing frontend tests passed after the framework upgrade and the adoption of OnPush change detection.
-
-Routing tests are included in the total frontend test count.
-
-### Backend Test Results
-
-Baseline recorded on December 16, 2026.
+Recorded during the authentication infrastructure validation in December 2026.
 
 | Test Type | Passed | Total |
 | --- | ---: | ---: |
-| Unit | 5 | 5 |
-| End-to-end | 1 | 1 |
-| Integration | 11 | 11 |
-| Total | 17 | 17 |
+| Frontend | 61 | 61 |
+| Backend unit | 31 | 31 |
+| Backend E2E | 9 | 9 |
+| PostgreSQL integration | 11 | 11 |
+| **Total** | **112** | **112** |
+
+Backend E2E tests use mocked infrastructure services where appropriate.
+
+The real Firebase authentication and production endpoint were also validated manually.
+
+### Build and Code Quality
+
+| Validation | Result |
+| --- | --- |
+| Frontend production build | Successful |
+| Backend production build | Successful |
+| Backend lint | 0 errors and 0 warnings |
+| Production authentication | Validated |
+| Database connectivity | Validated |
 
 ### Backend Unit Test Coverage
 
 | Metric | Coverage |
 | --- | ---: |
-| Statements | 80% |
-| Branches | 75% |
+| Statements | 84.37% |
+| Branches | 85.71% |
 | Functions | 100% |
-| Lines | 80% |
-
-These results represent the initial backend foundation.
+| Lines | 84.37% |
 
 Generated Prisma Client files, test files and the application entry point are excluded from coverage.
 
 Coverage and test results will be updated as business functionalities are implemented.
 
-### Early Deployment Test Evidence
+Frontend coverage measurement remains pending.
 
-The deployment work adds HTTP service tests, connectivity state handling, health endpoint tests and database readiness checks. Backend test runs recorded 9 unit, 4 end-to-end and 11 integration tests passing. Backend unit coverage was 80% statements, 66.66% branches, 100% functions and 80% lines.
+### Previous Testing Milestones
 
-The frontend HTTP service test run recorded 42 passing tests across 22 files before the subsequent home-page validation work. These are intermediate results, not a final deployment regression count.
+| Milestone | Test results |
+| --- | --- |
+| Angular 22 upgrade | 39 frontend tests |
+| Initial backend persistence | 17 backend tests |
+| Early deployment | 72 tests across frontend and backend |
+| Authentication infrastructure | 112 tests across frontend and backend |
 
-Manual public deployment checks are documented in the Early Deployment section. They do not replace automated business-flow end-to-end tests.
+These are separate milestone results, not cumulative test counts.
 
 ### Testing Strategy
 
@@ -401,6 +531,7 @@ noi/
 |   |   |   |   |-- guards/
 |   |   |   |   |-- interceptors/
 |   |   |   |   |-- models/
+|   |   |   |   |-- providers/
 |   |   |   |   `-- services/
 |   |   |   |-- features/
 |   |   |   |   |-- admin/
@@ -422,6 +553,10 @@ noi/
 |   |   |       |-- directives/
 |   |   |       |-- pipes/
 |   |   |       `-- utils/
+|   |   `-- environments/
+|   |       |-- environment.ts
+|   |       |-- environment.development.ts
+|   |       `-- firebase.config.ts
 |   |-- vercel.json
 |   |-- angular.json
 |   |-- package.json
@@ -431,6 +566,9 @@ noi/
 |   |   |-- migrations/
 |   |   `-- schema.prisma
 |   |-- src/
+|   |   |-- auth/
+|   |   |-- firebase/
+|   |   |   `-- guards/
 |   |   |-- prisma/
 |   |   |-- health/
 |   |   |-- app.controller.ts
@@ -493,25 +631,48 @@ A business feature is considered complete when the applicable criteria are satis
 - [x] Local frontend-to-backend connectivity.
 - [x] Initial public backend and frontend deployment.
 - [x] Public connectivity and SPA navigation validation.
+- [x] Hosting branches configured to deploy from develop.
+- [x] Firebase Authentication configuration.
+- [x] Firebase SDK integration in Angular.
+- [x] Authentication service with Signals.
+- [x] Functional authentication interceptor.
+- [x] Firebase Admin SDK integration in NestJS.
+- [x] Firebase authentication guard.
+- [x] Protected authentication endpoint.
+- [x] Local and production authentication validation.
+- [x] Authentication automated tests.
 
 ### Pending
 
-- [ ] Merge early deployment changes and switch hosting branches to `develop`.
-- [ ] Apply and evaluate modern Angular APIs during business feature development.
-- [ ] Authentication and authorization.
+- [ ] Adopter registration using Signal Forms.
+- [ ] Login and logout user interface.
+- [ ] User profile persistence.
+- [ ] Email verification and password recovery.
+- [ ] Role-based authorization.
 - [ ] End-to-end integration of business functionalities.
 - [ ] Business functionalities.
 - [ ] Apply a distinctive NOI visual identity to the main screens.
 - [ ] Responsive user interface and accessibility.
 - [ ] Align the sitemap, entity-relationship diagram, stories and pending product decisions.
+- [ ] Address mentor feedback on the entity-relationship diagram.
 - [ ] Gherkin scenarios and extended testing.
 - [ ] Frontend test coverage measurement.
+- [ ] Review remaining development dependency vulnerabilities.
 - [ ] Final documentation and technical presentation.
 - [ ] Final production release.
 
 ### Next Development Priorities
 
-Following the mentor review on December 17, 2026, the next priorities are a recognizable visual identity and a complete business flow integrating frontend, backend, permissions and persistence. Further technical preparation should be limited to what is needed to deliver those features.
+Following the mentor reviews, the next priorities are:
+
+1. Develop the adopter registration flow using Signal Forms.
+2. Connect Firebase Authentication with application profiles in PostgreSQL.
+3. Implement authentication and role-based authorization features.
+4. Apply NOI's visual identity consistently to the main screens.
+5. Deliver complete business flows integrating frontend, backend, permissions and persistence.
+6. Review the entity-relationship diagram and align it with the implemented data model and business rules.
+
+Further technical preparation should be limited to what is needed to deliver these functionalities.
 
 ## Git Workflow
 
@@ -522,16 +683,25 @@ The project follows a simplified Git Flow strategy:
 - `feature/*`: Independent branches for new functionalities.
 - `chore/*`: Technical maintenance and dependency updates.
 - `fix/*`: Bug fixes.
+- `docs/*`: Documentation updates.
 
 Changes are integrated into `develop` through Pull Requests.
+
+### Latest Technical Milestones
+
+- [Pull Request #5 - Angular 22 upgrade](https://github.com/Evelynmerlo93/noi/pull/5)
+- [Pull Request #6 - Early deployment](https://github.com/Evelynmerlo93/noi/pull/6)
+- [Pull Request #7 - Authentication infrastructure](https://github.com/Evelynmerlo93/noi/pull/7)
 
 ## Documentation
 
 - [Frontend documentation](frontend/README.md)
 - [Backend documentation](backend/README.md)
+- [Project management - Trello](https://trello.com/b/7F0y86k3/proyecto-final)
 - [Angular documentation](https://angular.dev/)
 - [NestJS documentation](https://docs.nestjs.com/)
 - [Prisma documentation](https://www.prisma.io/docs)
+- [Firebase Authentication documentation](https://firebase.google.com/docs/auth)
 
 ## Author
 
