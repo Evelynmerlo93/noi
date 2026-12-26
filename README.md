@@ -498,7 +498,7 @@ NOI aims to communicate proximity, empathy, trust and companionship.
 
 The current slogan is:
 
-> La vida es mejor compartida.
+> El comienzo de un nosotros.
 
 The original NOI logo is stored in:
 

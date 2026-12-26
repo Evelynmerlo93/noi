@@ -566,7 +566,7 @@ The original logo incorporates organic shapes and a cat-inspired visual identity
 
 The current slogan is:
 
-> La vida es mejor compartida.
+> El comienzo de un nosotros.
 
 The original logo is available at:
 
