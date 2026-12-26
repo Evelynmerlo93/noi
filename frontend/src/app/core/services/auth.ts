@@ -1,5 +1,10 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+    createUserWithEmailAndPassword,
+    onAuthStateChanged,
+    sendEmailVerification,
+    type User,
+} from 'firebase/auth';
 
 import { FIREBASE_AUTH } from '../providers/firebase.provider';
 
@@ -23,5 +28,21 @@ export class AuthService {
         });
 
         this.destroyRef.onDestroy(unsubscribe);
+    }
+
+    async createAccount(email: string, password: string): Promise<User> {
+        const credential = await createUserWithEmailAndPassword(
+            this.auth,
+            email,
+            password,
+        );
+
+        return credential.user;
+    }
+
+    async sendVerificationEmail(user: User): Promise<void> {
+        if (!user.emailVerified) {
+            await sendEmailVerification(user);
+        }
     }
 }

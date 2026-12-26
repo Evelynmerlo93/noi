@@ -7,6 +7,7 @@ import type { User } from 'firebase/auth';
 import { routes } from './app.routes';
 import { HealthService } from './core/services/health';
 import { AuthService } from './core/services/auth';
+import { RegistrationService } from './core/services/registration';
 
 describe('Application routing', () => {
     beforeEach(() => {
@@ -26,6 +27,12 @@ describe('Application routing', () => {
                         isInitializing: signal(false),
                     },
                 },
+                {
+                    provide: RegistrationService,
+                    useValue: {
+                        registerAdopter: vi.fn(),
+                    },
+                },
             ],
         });
     });
@@ -35,7 +42,7 @@ describe('Application routing', () => {
         ['/', 'API connection test'],
         ['/adoptar', 'cat-list works!'],
         ['/adoptar/1', 'cat-detail works!'],
-        ['/auth', 'auth works!'],
+        ['/auth', 'Crea tu cuenta'],
     ])('should navigate to %s', async (url, content) => {
         const harness = await RouterTestingHarness.create();
 

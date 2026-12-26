@@ -1,7 +1,9 @@
-
 import { randomUUID } from 'node:crypto';
+import { ConflictException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { AuthService } from '../src/auth/auth.service.js';
 import { PrismaModule } from '../src/prisma/prisma.module.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import type { Prisma } from '../src/generated/prisma/client.js';
@@ -100,6 +102,28 @@ describe('Database persistence integration', () => {
         });
     }
 
+    async function createRequest(
+        tx: Prisma.TransactionClient,
+        userId: string,
+        catId: string,
+        status: 'PENDING' | 'ACCEPTED' = 'PENDING',
+    ) {
+        return tx.adoptionRequest.create({
+            data: {
+                userId,
+                catId,
+                contactPhone: '000000000',
+                housingType: 'FLAT',
+                hasChildren: false,
+                hasPets: false,
+                hoursAlone: 'LESS_THAN_4',
+                hasExperience: true,
+                motivation: 'Integration test',
+                status,
+            },
+        });
+    }
+
     it('should create and retrieve a user', async () => {
         await withRollback(async (tx) => {
             const user = await createUser(tx);
@@ -167,28 +191,6 @@ describe('Database persistence integration', () => {
         });
     });
 
-    async function createRequest(
-        tx: Prisma.TransactionClient,
-        userId: string,
-        catId: string,
-        status: 'PENDING' | 'ACCEPTED' = 'PENDING',
-    ) {
-        return tx.adoptionRequest.create({
-            data: {
-                userId,
-                catId,
-                contactPhone: '000000000',
-                housingType: 'FLAT',
-                hasChildren: false,
-                hasPets: false,
-                hoursAlone: 'LESS_THAN_4',
-                hasExperience: true,
-                motivation: 'Integration test',
-                status,
-            },
-        });
-    }
-
     it('should prevent duplicate active adoption requests', async () => {
         await expect(
             withRollback(async (tx) => {
@@ -210,8 +212,19 @@ describe('Database persistence integration', () => {
                 const secondUser = await createUser(tx);
                 const cat = await createCat(tx);
 
-                await createRequest(tx, firstUser.id, cat.id, 'ACCEPTED');
-                await createRequest(tx, secondUser.id, cat.id, 'ACCEPTED');
+                await createRequest(
+                    tx,
+                    firstUser.id,
+                    cat.id,
+                    'ACCEPTED',
+                );
+
+                await createRequest(
+                    tx,
+                    secondUser.id,
+                    cat.id,
+                    'ACCEPTED',
+                );
             }),
         ).rejects.toMatchObject({
             code: 'P2002',
@@ -272,4 +285,117 @@ describe('Database persistence integration', () => {
         ).rejects.toThrow(/Activity_valid_coordinates/);
     });
 
+    describe('Adopter registration', () => {
+        const dto = {
+            firstName: 'Test',
+            lastName: 'Adopter',
+            locality: 'Barcelona',
+            acceptTerms: true,
+        };
+
+        it('should persist an adopter profile in PostgreSQL', async () => {
+            const uid = randomUUID();
+
+            const identity = {
+                uid: `test-${uid}`,
+                email: `${uid}@example.com`,
+            };
+
+            await withRollback(async (tx) => {
+                const authService = new AuthService(
+                    tx as unknown as PrismaService,
+                );
+
+                const profile = await authService.registerAdopter(
+                    identity,
+                    dto,
+                );
+
+                const savedUser = await tx.user.findUnique({
+                    where: {
+                        firebaseUid: identity.uid,
+                    },
+                });
+
+                expect(savedUser).toMatchObject({
+                    id: profile.id,
+                    firebaseUid: identity.uid,
+                    email: identity.email,
+                    firstName: dto.firstName,
+                    lastName: dto.lastName,
+                    locality: dto.locality,
+                    role: 'ADOPTER',
+                });
+            });
+
+            const remainingUser = await prisma.user.findUnique({
+                where: {
+                    firebaseUid: identity.uid,
+                },
+            });
+
+            expect(remainingUser).toBeNull();
+        });
+
+        it('should return the same profile when registration is retried', async () => {
+            const uid = randomUUID();
+
+            const identity = {
+                uid: `test-${uid}`,
+                email: `${uid}@example.com`,
+            };
+
+            await withRollback(async (tx) => {
+                const authService = new AuthService(
+                    tx as unknown as PrismaService,
+                );
+
+                const firstRegistration =
+                    await authService.registerAdopter(identity, dto);
+
+                const secondRegistration =
+                    await authService.registerAdopter(identity, dto);
+
+                expect(secondRegistration.id).toBe(
+                    firstRegistration.id,
+                );
+
+                const totalUsers = await tx.user.count({
+                    where: {
+                        firebaseUid: identity.uid,
+                    },
+                });
+
+                expect(totalUsers).toBe(1);
+            });
+        });
+
+        it('should reject registration for an existing shelter account', async () => {
+            await withRollback(async (tx) => {
+                const existingUser = await createUser(tx, 'SHELTER');
+
+                const authService = new AuthService(
+                    tx as unknown as PrismaService,
+                );
+
+                await expect(
+                    authService.registerAdopter(
+                        {
+                            uid: existingUser.firebaseUid,
+                            email: existingUser.email,
+                        },
+                        dto,
+                    ),
+                ).rejects.toBeInstanceOf(ConflictException);
+
+                const savedUser = await tx.user.findUnique({
+                    where: {
+                        id: existingUser.id,
+                    },
+                });
+
+                expect(savedUser?.role).toBe('SHELTER');
+            });
+        });
+    });
 });

@@ -8,7 +8,11 @@ In development.
 
 The backend foundation, database persistence, public technical deployment and Firebase authentication infrastructure have been implemented and validated.
 
-Business functionalities, application user registration and role-based authorization remain pending.
+The first business functionality, adopter registration, has been implemented and validated locally in the `feature/hu-02-1-register` branch.
+
+The backend verifies Firebase identities, validates registration data, assigns the adopter role and persists application profiles in PostgreSQL.
+
+Additional business functionalities, role-based authorization and resource ownership validation remain pending.
 
 ## Technologies
 
@@ -16,8 +20,11 @@ Business functionalities, application user registration and role-based authoriza
 - NestJS 12
 - TypeScript 6
 - Prisma ORM 7.10.1
+- Prisma PostgreSQL adapter 7.10.1
 - PostgreSQL (Supabase)
 - Firebase Admin SDK 14.7.0
+- class-validator
+- class-transformer
 - Vitest
 - Supertest
 - Oxlint
@@ -114,6 +121,8 @@ During the initial deployment, Brave reported `ERR_BLOCKED_BY_CLIENT`; the exact
 
 The deployment represents a technical baseline, not a finished production-ready application.
 
+The adopter registration endpoint is implemented in the feature branch and remains pending public deployment.
+
 ## API Endpoints
 
 | Endpoint | Authentication | Purpose |
@@ -122,6 +131,7 @@ The deployment represents a technical baseline, not a finished production-ready 
 | `GET /health` | Not required | Application liveness |
 | `GET /health/ready` | Not required | Database readiness |
 | `GET /auth/me` | Required | Authenticated Firebase user identity |
+| `POST /auth/register/adopter` | Required | Create or retrieve an adopter profile |
 
 ## Health Checks
 
@@ -131,7 +141,7 @@ The deployment represents a technical baseline, not a finished production-ready 
 | `GET /health` | HTTP 200, status ok |
 | `GET /health/ready` | HTTP 200 when available; HTTP 503 when unavailable |
 
-Readiness executes `SELECT 1` through Prisma.
+Readiness executes a lightweight database query through Prisma.
 
 Database failures return a sanitized response without exposing credentials.
 
@@ -143,9 +153,11 @@ Shutdown hooks support connection cleanup.
 
 The backend follows a modular architecture using NestJS.
 
-- **Modules:** Organize application functionalities.
-- **Controllers:** Handle HTTP requests.
+- **Modules:** Organize application functionalities and dependencies.
+- **Controllers:** Handle HTTP requests and responses.
 - **Services:** Manage business logic.
+- **DTOs:** Define the structure of incoming request data.
+- **Validation pipes:** Validate and transform incoming request data.
 - **Guards:** Control access to protected endpoints.
 - **Firebase Admin SDK:** Verifies Firebase ID tokens.
 - **PrismaService:** Manages database access through Prisma Client.
@@ -161,10 +173,14 @@ flowchart TD
     B --> G[FirebaseAuthGuard]
     G --> S[FirebaseService]
     S -->|Verify ID Token| F
-    B --> C[Controllers and Services]
-    C --> P[PrismaService]
+    G --> C[AuthController]
+    C --> V[DTO Validation]
+    V --> AS[AuthService]
+    AS --> P[PrismaService]
     P --> D[(PostgreSQL - Supabase)]
 ```
+
+The architecture separates HTTP handling, authentication, validation, business logic and database persistence.
 
 ## Authentication
 
@@ -207,9 +223,47 @@ Requests with missing, malformed, invalid or expired tokens are rejected with HT
 
 ### Auth Module
 
-The authentication module provides the initial protected authentication endpoint.
+The authentication module organizes authentication-related controllers, services and dependencies.
 
-It uses the Firebase authentication guard to restrict access to authenticated users.
+It imports FirebaseModule and PrismaModule.
+
+It provides:
+
+- AuthController.
+- AuthService.
+
+The authentication guard is used to restrict access to authenticated users.
+
+### Auth Controller
+
+`AuthController` exposes the authentication and adopter registration endpoints.
+
+Its responsibilities include:
+
+- Handling HTTP requests.
+- Applying the Firebase authentication guard.
+- Obtaining the authenticated identity.
+- Applying registration DTO validation.
+- Delegating registration business logic to AuthService.
+- Returning the corresponding response.
+
+The controller does not directly implement database persistence.
+
+### Auth Service
+
+`AuthService` implements adopter registration business rules.
+
+Its responsibilities include:
+
+- Validating the authenticated email.
+- Normalizing the email address.
+- Checking whether a Firebase identity already has an application profile.
+- Assigning the adopter role.
+- Creating the profile through Prisma.
+- Handling repeated registration requests.
+- Preventing incompatible account registration.
+- Handling unique constraint conflicts.
+- Returning a selected user profile.
 
 ### Authenticated User Endpoint
 
@@ -238,13 +292,205 @@ The endpoint returns Firebase identity information.
 
 It does not currently retrieve the application user profile from PostgreSQL or enforce email verification.
 
+## Adopter Registration - HU-02.1
+
+Status: Implemented and validated locally. Pending final review and integration into `develop`.
+
+### Registration Endpoint
+
+```http
+POST /auth/register/adopter
+Authorization: Bearer <FIREBASE_ID_TOKEN>
+Content-Type: application/json
+```
+
+The endpoint requires a valid Firebase ID token.
+
+Example request:
+
+```json
+{
+  "firstName": "Test",
+  "lastName": "Adopter",
+  "locality": "Barcelona",
+  "acceptTerms": true
+}
+```
+
+Example successful response:
+
+```json
+{
+  "id": "example-database-user-id",
+  "firstName": "Test",
+  "lastName": "Adopter",
+  "email": "adopter@example.com",
+  "locality": "Barcelona",
+  "role": "ADOPTER",
+  "createdAt": "2026-12-23T12:00:00.000Z",
+  "updatedAt": "2026-12-23T12:00:00.000Z"
+}
+```
+
+The response intentionally includes only the selected application profile fields.
+
+### HTTP Responses
+
+| Status | Description |
+| --- | --- |
+| 200 | Adopter profile created successfully |
+| 200 | Existing compatible adopter profile retrieved |
+| 400 | Invalid registration data |
+| 400 | Authenticated identity does not contain an email |
+| 401 | Missing, malformed or invalid Firebase ID token |
+| 409 | Existing account conflict |
+| 500 | Unexpected internal error |
+
+HTTP 200 is used for both initial registration and compatible registration retries.
+
+### Data Transfer Object
+
+`RegisterAdopterDto` defines the accepted registration request body.
+
+| Property | Type | Validation |
+| --- | --- | --- |
+| `firstName` | string | Required, non-empty after trimming, maximum 80 characters |
+| `lastName` | string | Required, non-empty after trimming, maximum 80 characters |
+| `locality` | string | Required, non-empty after trimming, maximum 100 characters |
+| `acceptTerms` | boolean | Must be `true` |
+
+The DTO uses class-validator and class-transformer.
+
+The registration endpoint applies a NestJS ValidationPipe configured with:
+
+```typescript
+new ValidationPipe({
+    transform: true,
+    whitelist: true,
+    forbidNonWhitelisted: true,
+})
+```
+
+These options:
+
+- Transform incoming request data into the DTO.
+- Restrict accepted properties to those defined by the DTO.
+- Reject unexpected properties instead of silently accepting them.
+
+The validation is applied independently of the frontend validation.
+
+### Trusted Authentication Data
+
+The following properties are not accepted from the registration request body:
+
+- `firebaseUid`
+- `email`
+- `password`
+- `role`
+
+The Firebase UID and email are obtained from the verified Firebase ID token.
+
+The `ADOPTER` role is assigned by the backend.
+
+The password is managed exclusively through Firebase Authentication and is never persisted in PostgreSQL.
+
+This prevents the client from directly selecting another user's identity or assigning privileged application roles through the registration payload.
+
+### Registration Flow
+
+1. Receive an authenticated registration request.
+2. Extract and verify the Firebase ID token through FirebaseAuthGuard.
+3. Validate and transform the registration request body.
+4. Obtain the Firebase UID and email from the authenticated identity.
+5. Normalize the email by trimming whitespace and converting it to lowercase.
+6. Search for an existing profile using the Firebase UID.
+7. Return the existing profile if the identity, email and role are compatible.
+8. Reject incompatible existing accounts.
+9. Create a new profile with the `ADOPTER` role when no profile exists.
+10. Handle database uniqueness conflicts.
+11. Return the selected application profile.
+
+```mermaid
+flowchart TD
+    A[Registration request] --> B[FirebaseAuthGuard]
+    B --> C{Valid ID token?}
+    C -->|No| D[HTTP 401]
+    C -->|Yes| E[Validate registration DTO]
+    E --> F{Valid data and email?}
+    F -->|No| G[HTTP 400]
+    F -->|Yes| H[Find user by Firebase UID]
+    H --> I{Existing profile?}
+    I -->|Yes| J{Compatible email and ADOPTER role?}
+    J -->|Yes| K[Return existing profile]
+    J -->|No| L[HTTP 409]
+    I -->|No| M[Create ADOPTER profile]
+    M --> N{Unique constraint conflict?}
+    N -->|No| O[Return created profile]
+    N -->|Yes| P[Retrieve profile by Firebase UID]
+    P --> Q{Compatible profile?}
+    Q -->|Yes| K
+    Q -->|No| L
+```
+
+### Business Rules
+
+- The registration endpoint requires an authenticated Firebase identity.
+- The authenticated identity must provide an email address.
+- Registration data must satisfy DTO validation.
+- Terms and conditions must be accepted.
+- The backend assigns the `ADOPTER` role.
+- Firebase UID and email must remain unique.
+- An existing compatible adopter profile must not be duplicated.
+- An existing shelter or administrator account must not be converted into an adopter account.
+- An email or identity conflict must be rejected.
+- Credentials must not be persisted in the application database.
+
+### Idempotency and Database Conflicts
+
+Registration can be repeated after an interrupted or failed client request.
+
+The backend searches for an existing application profile using the unique Firebase UID.
+
+When the existing profile has the same normalized email and the `ADOPTER` role, the service returns that profile instead of creating another record.
+
+Prisma and PostgreSQL unique constraints provide an additional protection against duplicate accounts.
+
+The service handles Prisma error `P2002`, which indicates a unique constraint violation.
+
+After this error, the service checks whether a compatible profile already exists.
+
+If it does, the profile is returned.
+
+Otherwise, a conflict exception is returned with HTTP 409.
+
+The service does not silently overwrite an existing profile during a repeated registration request.
+
+### Email Verification
+
+Email verification is requested by the frontend through the Firebase SDK after the application profile has been persisted.
+
+The backend uses Firebase to validate identity tokens and exposes the email verification status through `GET /auth/me`.
+
+At this stage:
+
+- Unverified authenticated users can register an application profile.
+- Email verification is not required by the registration endpoint.
+- Email verification is not yet enforced for future protected business operations.
+- A failed verification email request does not delete the persisted application profile.
+
+The Firebase account and PostgreSQL profile belong to separate systems and are not created within a single database transaction.
+
+The current implementation supports compatible registration retries to help recover from partial registration failures.
+
+Complete cross-system recovery after session loss remains pending.
+
 ### Authentication and Authorization
 
 Authentication verifies the identity of a user.
 
 Authorization determines which actions the authenticated user is permitted to perform.
 
-The planned application roles are:
+The defined application roles are:
 
 | Role | Responsibility |
 | --- | --- |
@@ -270,9 +516,11 @@ The unique `firebaseUid` field in the User entity provides the relationship betw
 
 Passwords must not be stored in PostgreSQL.
 
-Application profile creation and synchronization will be implemented in the upcoming registration feature.
+The adopter registration functionality implements application profile creation using this relationship.
 
-### Authentication Validation
+The application profile has its own internal UUID, which is independent of the Firebase UID.
+
+### Authentication Infrastructure Validation
 
 Authentication infrastructure was integrated into `develop` through Pull Request #7.
 
@@ -289,7 +537,21 @@ Validation completed on December 23, 2026:
 - Private credentials excluded from version control.
 - Credential rotation completed and validated.
 
-These checks validate the authentication infrastructure, not a complete registration or authorization workflow.
+### Adopter Registration Manual Validation
+
+The local adopter registration functionality was manually tested on December 23, 2026.
+
+Verified results:
+
+- Firebase user account created.
+- Firebase ID token accepted by the protected endpoint.
+- Registration data persisted in PostgreSQL.
+- Firebase UID associated with the application profile.
+- `ADOPTER` role assigned correctly.
+- Verification email received.
+- Email verification completed through the Firebase verification link.
+
+The complete registration functionality remains pending public deployment validation.
 
 ## Database Models
 
@@ -305,6 +567,31 @@ The database contains six main entities:
 | Activity | Solidarity activities organized by shelters |
 
 The database schema is defined in `prisma/schema.prisma`.
+
+### User Entity
+
+The User entity stores the application profile associated with a Firebase identity.
+
+| Field | Purpose |
+| --- | --- |
+| `id` | Internal UUID primary key |
+| `firebaseUid` | Unique Firebase identity identifier |
+| `firstName` | User first name |
+| `lastName` | User last name |
+| `email` | Unique user email |
+| `phone` | Optional phone number |
+| `locality` | User locality |
+| `role` | Application role |
+| `createdAt` | Profile creation timestamp |
+| `updatedAt` | Profile update timestamp |
+
+The user profile can be associated with favorites, adoption requests and an optional shelter.
+
+No password is stored in this entity.
+
+The implemented adopter registration flow does not require a new database migration because the existing schema supports all required profile fields.
+
+Terms acceptance is validated during registration but is not yet persisted as a separate field, version or timestamp.
 
 ## Database Configuration
 
@@ -368,6 +655,8 @@ Database access is managed through the NestJS backend.
 
 Firebase authentication infrastructure has been implemented.
 
+The registration service uses a verified Firebase identity to create application profiles.
+
 Role-based authorization, resource ownership validation and complete business rule enforcement remain pending.
 
 RLS does not replace backend authorization.
@@ -392,6 +681,10 @@ Implemented tests cover:
 - FirebaseService.
 - FirebaseAuthGuard.
 - AuthController.
+- AuthService.
+- RegisterAdopterDto.
+
+Registration unit tests validate business logic, input validation, existing profiles, conflict handling and error propagation.
 
 ### End-to-End Tests
 
@@ -399,7 +692,9 @@ Implemented tests cover:
 npm run test:e2e
 ```
 
-The end-to-end tests validate:
+The end-to-end tests validate the NestJS HTTP application and request handling.
+
+Implemented scenarios include:
 
 - Initial HTTP endpoint.
 - Application liveness.
@@ -408,10 +703,16 @@ The end-to-end tests validate:
 - Protected authentication endpoint.
 - Missing or invalid authentication tokens.
 - Successful authenticated responses.
+- Successful adopter registration.
+- Rejection of invalid registration data.
+- Rejection of unexpected email, password and role properties.
+- Rejection of registration without a valid token.
+- Registration retries.
+- Rejection of accounts with incompatible roles.
 
 Prisma and Firebase dependencies are mocked where appropriate.
 
-These tests do not replace manual production validation or complete business-flow end-to-end tests.
+These tests do not replace manual production validation or complete browser-based business-flow end-to-end tests.
 
 ### Integration Tests
 
@@ -433,21 +734,24 @@ The tests validate:
 - Adoption request restrictions.
 - Activity date validation.
 - Geographic coordinate validation.
+- Adopter profile persistence.
+- Idempotent registration retries.
+- Rejection of registration for an existing shelter account.
 
 Persistence tests use transactions and rollback to prevent temporary test records from remaining in the database.
 
 ### Latest Test Results
 
-Authentication infrastructure milestone - December 2026.
+Adopter registration and dependency maintenance milestone - December 26, 2026.
 
-| Test Type | Passed | Total |
-| --- | ---: | ---: |
-| Unit | 31 | 31 |
-| End-to-end | 9 | 9 |
-| Integration | 11 | 11 |
-| **Total** | **51** | **51** |
+| Test Type | Test Files | Passed | Total |
+| --- | ---: | ---: | ---: |
+| Unit | 8 | 58 | 58 |
+| End-to-end | 1 | 22 | 22 |
+| Integration | 2 | 14 | 14 |
+| **Total** | **11** | **94** | **94** |
 
-The backend contributes 51 of the 112 automated tests recorded across the NOI project.
+The backend contributes 94 of the 191 automated tests recorded across the NOI project.
 
 ### Previous Testing Milestones
 
@@ -456,6 +760,9 @@ The backend contributes 51 of the 112 automated tests recorded across the NOI pr
 | Initial persistence | 5 | 1 | 11 | 17 |
 | Early deployment | 9 | 4 | 11 | 24 |
 | Authentication infrastructure | 31 | 9 | 11 | 51 |
+| Adopter registration | 58 | 22 | 14 | 94 |
+
+These are separate milestone results, not cumulative test counts.
 
 ### Code Coverage
 
@@ -467,14 +774,25 @@ npm run test:cov
 
 Coverage is measured using the V8 coverage provider.
 
-Latest results:
+Latest results - December 26, 2026:
 
 | Metric | Coverage |
 | --- | ---: |
-| Statements | 84.37% |
-| Branches | 85.71% |
+| Statements | 89.24% |
+| Branches | 89.79% |
 | Functions | 100% |
-| Lines | 84.37% |
+| Lines | 89.24% |
+
+#### Authentication and Registration Coverage
+
+| Component | Statements | Branches | Functions | Lines |
+| --- | ---: | ---: | ---: | ---: |
+| AuthController | 100% | 90% | 100% | 100% |
+| AuthService | 100% | 94.44% | 100% | 100% |
+| RegisterAdopterDto | 100% | 100% | 100% | 100% |
+| FirebaseService | 100% | 100% | 100% | 100% |
+| FirebaseAuthGuard | 100% | 75% | 100% | 100% |
+| PrismaService | 100% | 100% | 100% | 100% |
 
 The coverage configuration excludes:
 
@@ -486,7 +804,7 @@ Reports are available in text, HTML and JSON formats.
 
 The HTML report is generated at `coverage/index.html`.
 
-These results represent the backend foundation, health checks and authentication infrastructure, not the complete application.
+These results represent the implemented backend foundation, authentication infrastructure and adopter registration functionality, not the complete application.
 
 Coverage will be reviewed as new business functionalities are implemented.
 
@@ -496,7 +814,9 @@ Coverage will be reviewed as new business functionalities are implemented.
 npm run build
 ```
 
-The production build was successfully validated after the authentication infrastructure integration.
+The production build was successfully revalidated on December 26, 2026, following dependency maintenance.
+
+Prisma Client generation is executed automatically before the build.
 
 ## Code Quality
 
@@ -513,6 +833,7 @@ Latest validation:
 | Errors | 0 |
 | Warnings | 0 |
 | Production build | Successful |
+| Backend automated tests | 94 passed |
 
 ### Dependency Security
 
@@ -522,9 +843,66 @@ Run the production dependency audit:
 npm audit --omit=dev
 ```
 
-The production dependency audit reported zero known vulnerabilities after Firebase Admin SDK installation.
+Run the complete dependency audit:
 
-The full dependency audit reported remaining vulnerabilities. Development dependencies require further review.
+```bash
+npm audit
+```
+
+Latest results - December 26, 2026:
+
+| Audit | Detected vulnerabilities |
+| --- | ---: |
+| Production dependencies | 0 |
+| Complete dependency tree | 0 |
+
+### Dependency Maintenance
+
+The backend dependency tree was reviewed following the implementation of adopter registration.
+
+Maintenance activities:
+
+- Updated the transitive `mysql2` dependency from 3.24.4 to 3.27.0 through a scoped npm override.
+- Preserved Prisma ORM 7.10.1.
+- Preserved Prisma Client 7.10.1.
+- Preserved Prisma PostgreSQL adapter 7.10.1.
+- Removed the unused `@nestjs/mau` dependency.
+- Removed the unused `nest deploy` script.
+- Removed associated unnecessary transitive dependencies.
+- Resolved remaining compatible dependency updates using `npm audit fix`.
+- Avoided forced major-version upgrades.
+
+The project retains the existing override configuration:
+
+```json
+"overrides": {
+  "@prisma/config": {
+    "effect": "3.22.6"
+  },
+  "prisma": {
+    "mysql2": "3.27.0"
+  }
+}
+```
+
+The `mysql2` dependency is introduced by Prisma, but NOI uses PostgreSQL through the PostgreSQL adapter.
+
+NestJS Mau was removed because it is not used by the current Render deployment workflow.
+
+The maintenance changes were validated through:
+
+- Successful Prisma Client generation.
+- Successful production build.
+- Successful lint execution.
+- 58 unit tests.
+- 22 end-to-end tests.
+- 14 PostgreSQL integration tests.
+
+Dependency overrides must be reviewed during future Prisma updates.
+
+Installation script approval warnings remain subject to dependency-specific review.
+
+A successful npm audit does not guarantee that the application is free of security issues; it confirms that no known dependency vulnerabilities were reported at the time of the audit.
 
 ## Project Structure
 
@@ -535,8 +913,13 @@ backend/
 |   `-- schema.prisma
 |-- src/
 |   |-- auth/
+|   |   |-- dto/
+|   |   |   |-- register-adopter.dto.ts
+|   |   |   `-- register-adopter.dto.spec.ts
 |   |   |-- auth.controller.ts
 |   |   |-- auth.controller.spec.ts
+|   |   |-- auth.service.ts
+|   |   |-- auth.service.spec.ts
 |   |   `-- auth.module.ts
 |   |-- firebase/
 |   |   |-- guards/
@@ -597,21 +980,39 @@ Generated Prisma Client files are excluded from version control and recreated au
 - [x] Firebase authentication guard.
 - [x] Protected authentication endpoint.
 - [x] Authentication unit and E2E tests.
-- [x] Production authentication validation.
+- [x] Production authentication infrastructure validation.
+- [x] Protected adopter registration endpoint.
+- [x] RegisterAdopterDto validation.
+- [x] AuthService implementation.
+- [x] Application profile persistence.
+- [x] Backend-controlled adopter role assignment.
+- [x] Email normalization.
+- [x] Compatible registration retry behavior.
+- [x] Existing account conflict handling.
+- [x] Prisma unique constraint conflict handling.
+- [x] Adopter registration unit tests.
+- [x] Adopter registration E2E tests.
+- [x] Adopter registration PostgreSQL integration tests.
+- [x] Manual registration validation.
+- [x] Backend dependency security maintenance.
+- [x] Production build and lint revalidation.
 
 ## Next Steps
 
-- [ ] Implement application profile creation for adopter registration.
-- [ ] Assign the adopter role through the backend.
-- [ ] Implement email verification requirements.
+- [ ] Complete acceptance scenarios and mentor review for adopter registration.
+- [ ] Integrate adopter registration into develop.
+- [ ] Validate the registration endpoint in the public deployment.
+- [ ] Implement email verification requirements for applicable business operations.
 - [ ] Implement role-based authorization.
 - [ ] Implement resource ownership validation.
 - [ ] Review token revocation requirements.
+- [ ] Review terms acceptance persistence requirements.
+- [ ] Define recovery behavior for partially completed registrations.
 - [ ] Develop business modules and REST endpoints.
 - [ ] Deliver complete business flows integrating frontend, backend, authentication and persistence.
 - [ ] Review the entity-relationship diagram following mentor feedback.
 - [ ] Align the data model with the agreed business rules.
-- [ ] Review remaining dependency vulnerabilities.
+- [ ] Maintain dependency security audits.
 - [ ] Implement Gherkin scenarios linked to business rules.
 - [ ] Extend integration and end-to-end testing.
 - [ ] Maintain technical documentation and coverage reports.
