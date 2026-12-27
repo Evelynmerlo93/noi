@@ -92,14 +92,30 @@ input {
     color: var(--color-primary);
     cursor: pointer;
 
-    svg {
-        width: 22px;
-        height: 22px;
-    }
-
     &:hover {
         background-color: var(--color-secondary);
     }
+}
+
+// External Phosphor icons
+.icon {
+    display: block;
+    width: 22px;
+    height: 22px;
+
+    background-color: currentColor;
+
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.icon-eye {
+    mask-image: url('/icons/eye.svg');
+}
+
+.icon-eye-slash {
+    mask-image: url('/icons/eye-slash.svg');
 }
 
 // Validation messages

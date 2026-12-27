@@ -93,11 +93,27 @@
     color: var(--color-primary);
 
     transition: transform 200ms ease;
+}
 
-    svg {
-        width: 20px;
-        height: 20px;
-    }
+// External Phosphor icons
+.icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+
+    background-color: currentColor;
+
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.icon-heart {
+    mask-image: url('/icons/heart.svg');
+}
+
+.icon-paw {
+    mask-image: url('/icons/paw-print.svg');
 }
 
 .active .option-icon {
@@ -115,11 +131,11 @@
     .option-icon {
         width: 44px;
         height: 44px;
+    }
 
-        svg {
-            width: 24px;
-            height: 24px;
-        }
+    .icon {
+        width: 24px;
+        height: 24px;
     }
 }
 
