@@ -23,13 +23,25 @@ import {
     type RegistrationResult,
 } from '../../../../core/services/registration';
 
+import { LoginForm } from '../../components/login-form/login-form';
+import {
+    AccountTypeSelector,
+    type AccountType,
+} from '../../components/account-type-selector/account-type-selector';
+
+type AuthMode = 'login' | 'register';
+
 interface RegistrationFormData extends RegisterAdopterData {
     confirmPassword: string;
 }
 
 @Component({
     selector: 'app-auth',
-    imports: [FormField],
+    imports: [
+        FormField,
+        LoginForm,
+        AccountTypeSelector,
+    ],
     templateUrl: './auth.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
     styleUrl: './auth.scss',
@@ -37,6 +49,9 @@ interface RegistrationFormData extends RegisterAdopterData {
 export class Auth {
     private readonly registrationService = inject(RegistrationService);
     protected readonly authService = inject(AuthService);
+
+    readonly mode = signal<AuthMode>('register');
+    readonly accountType = signal<AccountType>('adopter');
 
     readonly errorMessage = signal('');
     readonly result = signal<RegistrationResult | null>(null);
@@ -145,10 +160,51 @@ export class Auth {
         );
     });
 
+    setMode(mode: AuthMode): void {
+        if (
+            this.mode() === mode ||
+            this.registerForm().submitting() ||
+            this.retryingVerification()
+        ) {
+            return;
+        }
+
+        this.errorMessage.set('');
+
+        this.model.update((current) => ({
+            ...current,
+            password: '',
+            confirmPassword: '',
+        }));
+
+        this.mode.set(mode);
+    }
+
+    setAccountType(type: AccountType): void {
+        if (
+            this.accountType() === type ||
+            this.registerForm().submitting()
+        ) {
+            return;
+        }
+
+        this.errorMessage.set('');
+
+        this.model.update((current) => ({
+            ...current,
+            password: '',
+            confirmPassword: '',
+        }));
+
+        this.accountType.set(type);
+    }
+
     async onSubmit(event: Event): Promise<void> {
         event.preventDefault();
 
         if (
+            this.mode() !== 'register' ||
+            this.accountType() !== 'adopter' ||
             this.registerForm().submitting() ||
             this.authService.isInitializing() ||
             this.result()

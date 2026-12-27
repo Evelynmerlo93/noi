@@ -1,5 +1,8 @@
 import { Routes } from '@angular/router';
 
+import { authGuard } from './core/guards/auth-guard';
+import { roleGuard } from './core/guards/role-guard';
+
 export const routes: Routes = [
     // Public and adopter routes
     {
@@ -35,18 +38,30 @@ export const routes: Routes = [
             },
             {
                 path: 'favoritos',
+                canActivate: [
+                    authGuard,
+                    roleGuard('ADOPTER')
+                ],
                 loadComponent: () =>
                     import('./features/favorites/pages/favorites/favorites')
                         .then(m => m.Favorites)
             },
             {
                 path: 'match',
+                canActivate: [
+                    authGuard,
+                    roleGuard('ADOPTER')
+                ],
                 loadComponent: () =>
                     import('./features/match/pages/match/match')
                         .then(m => m.Match)
             },
             {
                 path: 'mi-cuenta',
+                canActivate: [
+                    authGuard,
+                    roleGuard('ADOPTER')
+                ],
                 loadComponent: () =>
                     import('./features/profile/pages/profile/profile')
                         .then(m => m.Profile)
@@ -57,6 +72,10 @@ export const routes: Routes = [
     // Shelter routes
     {
         path: 'protectora',
+        canActivate: [
+            authGuard,
+            roleGuard('SHELTER')
+        ],
         loadComponent: () =>
             import('./layouts/shelter-layout/shelter-layout')
                 .then(m => m.ShelterLayout),
@@ -102,6 +121,10 @@ export const routes: Routes = [
     // Admin routes
     {
         path: 'admin',
+        canActivate: [
+            authGuard,
+            roleGuard('ADMIN')
+        ],
         loadComponent: () =>
             import('./layouts/admin-layout/admin-layout')
                 .then(m => m.AdminLayout),

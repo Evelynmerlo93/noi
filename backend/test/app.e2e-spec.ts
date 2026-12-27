@@ -295,6 +295,133 @@ describe('Application (e2e)', () => {
     });
   });
 
+  describe('Profile (GET /auth/profile)', () => {
+    const profile = {
+      id: 'database-user-123',
+      firstName: 'Test',
+      lastName: 'User',
+      email: 'user@example.com',
+      locality: 'Barcelona',
+      role: 'ADOPTER',
+      createdAt: '2026-12-23T12:00:00.000Z',
+      updatedAt: '2026-12-23T12:00:00.000Z',
+    };
+
+    beforeEach(() => {
+      firebaseMock.verifyIdToken.mockResolvedValue({
+        uid: 'firebase-user-123',
+        email: 'user@example.com',
+        email_verified: true,
+      });
+
+      prismaMock.user.findUnique.mockResolvedValue(profile);
+    });
+
+    it('should return 401 when the authorization header is missing', async () => {
+      await request(app.getHttpServer())
+        .get('/auth/profile')
+        .expect(401);
+
+      expect(firebaseMock.verifyIdToken).not.toHaveBeenCalled();
+      expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should return 401 when the authorization header is malformed', async () => {
+      await request(app.getHttpServer())
+        .get('/auth/profile')
+        .set('Authorization', 'Basic invalid-token')
+        .expect(401);
+
+      expect(firebaseMock.verifyIdToken).not.toHaveBeenCalled();
+      expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('should return 401 when the token is invalid', async () => {
+      firebaseMock.verifyIdToken.mockRejectedValue(
+        new Error('Invalid ID token'),
+      );
+
+      await request(app.getHttpServer())
+        .get('/auth/profile')
+        .set('Authorization', 'Bearer invalid-token')
+        .expect(401);
+
+      expect(firebaseMock.verifyIdToken).toHaveBeenCalledExactlyOnceWith(
+        'invalid-token',
+      );
+
+      expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it.each(['ADOPTER', 'SHELTER', 'ADMIN'])(
+      'should return the profile with the database role %s',
+      async (role) => {
+        const expectedProfile = {
+          ...profile,
+          role,
+        };
+
+        prismaMock.user.findUnique.mockResolvedValue(
+          expectedProfile,
+        );
+
+        await request(app.getHttpServer())
+          .get('/auth/profile')
+          .set('Authorization', 'Bearer valid-token')
+          .expect(200)
+          .expect(expectedProfile);
+
+        expect(firebaseMock.verifyIdToken)
+          .toHaveBeenCalledExactlyOnceWith('valid-token');
+
+        expect(prismaMock.user.findUnique)
+          .toHaveBeenCalledExactlyOnceWith({
+            where: {
+              firebaseUid: 'firebase-user-123',
+            },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              locality: true,
+              role: true,
+              createdAt: true,
+              updatedAt: true,
+            },
+          });
+
+        expect(prismaMock.user.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should return 404 when the authenticated user has no profile', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(null);
+
+      await request(app.getHttpServer())
+        .get('/auth/profile')
+        .set('Authorization', 'Bearer valid-token')
+        .expect(404);
+
+      expect(prismaMock.user.findUnique).toHaveBeenCalledTimes(1);
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should return 500 when the database query fails', async () => {
+      prismaMock.user.findUnique.mockRejectedValue(
+        new Error('Database connection failed'),
+      );
+
+      await request(app.getHttpServer())
+        .get('/auth/profile')
+        .set('Authorization', 'Bearer valid-token')
+        .expect(500);
+
+      expect(prismaMock.user.findUnique).toHaveBeenCalledTimes(1);
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+  });
+
   afterEach(async () => {
     await app.close();
   });

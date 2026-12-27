@@ -1,10 +1,15 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { By } from '@angular/platform-browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from 'firebase/auth';
 
 import { Auth } from './auth';
 import { AuthService } from '../../../../core/services/auth';
+import { SessionService } from '../../../../core/services/session';
+import { LoginForm } from '../../components/login-form/login-form';
+import { AccountTypeSelector } from '../../components/account-type-selector/account-type-selector';
 import {
     RegistrationService,
     type RegistrationResult,
@@ -25,6 +30,10 @@ describe('Auth', () => {
 
     const registrationMock = {
         registerAdopter: vi.fn(),
+    };
+
+    const sessionMock = {
+        login: vi.fn(),
     };
 
     const validData = {
@@ -59,10 +68,12 @@ describe('Auth', () => {
 
         registrationMock.registerAdopter.mockResolvedValue(result);
         authMock.sendVerificationEmail.mockResolvedValue(undefined);
+        sessionMock.login.mockResolvedValue(result.profile);
 
         await TestBed.configureTestingModule({
             imports: [Auth],
             providers: [
+                provideRouter([]),
                 {
                     provide: AuthService,
                     useValue: authMock,
@@ -70,6 +81,10 @@ describe('Auth', () => {
                 {
                     provide: RegistrationService,
                     useValue: registrationMock,
+                },
+                {
+                    provide: SessionService,
+                    useValue: sessionMock,
                 },
             ],
         }).compileComponents();
@@ -86,6 +101,8 @@ describe('Auth', () => {
             new Event('submit', { cancelable: true }),
         );
     }
+
+    // Registration
 
     it('should create and display the registration form', () => {
         expect(component).toBeTruthy();
@@ -220,6 +237,8 @@ describe('Auth', () => {
         expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
     });
 
+    // Email verification
+
     it('should retry a failed verification email', async () => {
         const user = {
             email: validData.email,
@@ -321,5 +340,151 @@ describe('Auth', () => {
 
         expect(component.errorMessage())
             .toBe('No se pudo recuperar tu sesión.');
+    });
+
+    // Authentication modes
+
+    it('should use registration mode by default', () => {
+        expect(component.mode()).toBe('register');
+        expect(component.accountType()).toBe('adopter');
+
+        expect(
+            fixture.debugElement.query(By.directive(LoginForm)),
+        ).toBeNull();
+    });
+
+    it('should display the account type selector in registration mode', () => {
+        expect(
+            fixture.debugElement.query(By.directive(AccountTypeSelector)),
+        ).toBeTruthy();
+    });
+
+    it('should switch to login when clicking the login tab', async () => {
+        const buttons = fixture.nativeElement.querySelectorAll(
+            '.auth-navigation button',
+        ) as NodeListOf<HTMLButtonElement>;
+
+        const loginButton = Array.from(buttons).find(
+            (button) => button.textContent?.trim() === 'Iniciar sesión',
+        );
+
+        expect(loginButton).toBeDefined();
+
+        loginButton!.click();
+
+        await fixture.whenStable();
+
+        expect(component.mode()).toBe('login');
+
+        expect(
+            fixture.debugElement.query(By.directive(LoginForm)),
+        ).toBeTruthy();
+
+        expect(
+            fixture.debugElement.query(By.directive(AccountTypeSelector)),
+        ).toBeNull();
+    });
+
+    it('should return to registration mode from login', () => {
+        component.setMode('login');
+        fixture.detectChanges();
+
+        component.setMode('register');
+        fixture.detectChanges();
+
+        expect(component.mode()).toBe('register');
+
+        expect(fixture.nativeElement.textContent)
+            .toContain('Crea tu cuenta');
+
+        expect(
+            fixture.debugElement.query(By.directive(LoginForm)),
+        ).toBeNull();
+    });
+
+    it('should clear passwords and errors when switching modes', () => {
+        component.model.set({ ...validData });
+        component.errorMessage.set('Previous error');
+
+        component.setMode('login');
+
+        expect(component.model().password).toBe('');
+        expect(component.model().confirmPassword).toBe('');
+        expect(component.errorMessage()).toBe('');
+        expect(component.model().email).toBe(validData.email);
+    });
+
+    // Account type selection
+
+    it('should display shelter registration when selecting shelter', async () => {
+        const selector = fixture.debugElement.query(
+            By.directive(AccountTypeSelector),
+        );
+
+        const buttons = selector.nativeElement.querySelectorAll(
+            'button',
+        ) as NodeListOf<HTMLButtonElement>;
+
+        const shelterButton = Array.from(buttons).find(
+            (button) => button.textContent?.toLowerCase().includes('protectora'),
+        );
+
+        expect(shelterButton).toBeDefined();
+
+        shelterButton!.click();
+
+        await fixture.whenStable();
+
+        expect(component.accountType()).toBe('shelter');
+
+        expect(fixture.nativeElement.textContent)
+            .toContain('Registro de protectora');
+
+        expect(
+            fixture.nativeElement.querySelector('#firstName'),
+        ).toBeNull();
+    });
+
+    it('should return to the adopter registration form', () => {
+        component.setAccountType('shelter');
+        fixture.detectChanges();
+
+        component.setAccountType('adopter');
+        fixture.detectChanges();
+
+        expect(component.accountType()).toBe('adopter');
+
+        expect(
+            fixture.nativeElement.querySelector('#firstName'),
+        ).toBeTruthy();
+    });
+
+    it('should clear passwords and errors when changing account type', () => {
+        component.model.set({ ...validData });
+        component.errorMessage.set('Previous error');
+
+        component.setAccountType('shelter');
+
+        expect(component.model().password).toBe('');
+        expect(component.model().confirmPassword).toBe('');
+        expect(component.errorMessage()).toBe('');
+    });
+
+    it('should prevent adopter registration in login mode', async () => {
+        component.setMode('login');
+        component.model.set({ ...validData });
+
+        await submitForm();
+
+        expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
+    });
+
+    it('should prevent adopter registration when shelter is selected', async () => {
+        component.setAccountType('shelter');
+        component.model.set({ ...validData });
+
+        await submitForm();
+
+        expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
     });
 });

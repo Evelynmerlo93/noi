@@ -193,6 +193,26 @@ export class SessionService {
         return this.loadProfile(user);
     }
 
+    acceptRegisteredProfile(
+        uid: string,
+        profile: UserProfile,
+    ): void {
+        if (
+            this.operationInProgress ||
+            this.user()?.uid !== uid
+        ) {
+            return;
+        }
+
+        this.requestId++;
+        this.observedUid = uid;
+
+        this.currentProfile.set(profile);
+        this.profileUid.set(uid);
+        this.currentError.set(null);
+        this.currentStatus.set('authenticated');
+    }
+
     private async loadProfile(user: User): Promise<UserProfile> {
         const requestId = ++this.requestId;
 

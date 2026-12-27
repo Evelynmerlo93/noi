@@ -8,9 +8,22 @@ import { routes } from './app.routes';
 import { HealthService } from './core/services/health';
 import { AuthService } from './core/services/auth';
 import { RegistrationService } from './core/services/registration';
+import {
+    SessionService,
+    type SessionStatus
+} from './core/services/session';
+import type { UserRole } from './core/services/profile';
 
 describe('Application routing', () => {
+    const status = signal<SessionStatus>('anonymous');
+    const isAuthenticated = signal(false);
+    const role = signal<UserRole | null>(null);
+
     beforeEach(() => {
+        status.set('anonymous');
+        isAuthenticated.set(false);
+        role.set(null);
+
         TestBed.configureTestingModule({
             providers: [
                 provideRouter(routes),
@@ -33,9 +46,23 @@ describe('Application routing', () => {
                         registerAdopter: vi.fn(),
                     },
                 },
+                {
+                    provide: SessionService,
+                    useValue: {
+                        status,
+                        isAuthenticated,
+                        role,
+                    },
+                },
             ],
         });
     });
+
+    function authenticate(userRole: UserRole): void {
+        role.set(userRole);
+        isAuthenticated.set(true);
+        status.set('authenticated');
+    }
 
     // Public routes
     it.each([
@@ -56,8 +83,10 @@ describe('Application routing', () => {
     it.each([
         ['/favoritos', 'favorites works!'],
         ['/match', 'match works!'],
-        ['/mi-cuenta', 'profile works!'],
-    ])('should navigate to %s', async (url, content) => {
+        ['/mi-cuenta', 'Mi cuenta'],
+    ])('should navigate to %s as an adopter', async (url, content) => {
+        authenticate('ADOPTER');
+
         const harness = await RouterTestingHarness.create();
 
         await harness.navigateByUrl(url);
@@ -73,7 +102,9 @@ describe('Application routing', () => {
         ['/protectora/publicar-gato', 'publish-cat works!'],
         ['/protectora/solicitudes', 'shelter-requests works!'],
         ['/protectora/mi-protectora', 'shelter-profile works!'],
-    ])('should navigate to %s', async (url, content) => {
+    ])('should navigate to %s as a shelter', async (url, content) => {
+        authenticate('SHELTER');
+
         const harness = await RouterTestingHarness.create();
 
         await harness.navigateByUrl(url);
@@ -87,7 +118,9 @@ describe('Application routing', () => {
         ['/admin/dashboard', 'admin-dashboard works!'],
         ['/admin/verificaciones', 'shelter-verifications works!'],
         ['/admin/protectoras', 'shelter-management works!'],
-    ])('should navigate to %s', async (url, content) => {
+    ])('should navigate to %s as an admin', async (url, content) => {
+        authenticate('ADMIN');
+
         const harness = await RouterTestingHarness.create();
 
         await harness.navigateByUrl(url);
@@ -96,17 +129,104 @@ describe('Application routing', () => {
             .toContain(content);
     });
 
-    // Redirects
+    // Default dashboard redirects
+    it('should redirect /protectora to its dashboard', async () => {
+        authenticate('SHELTER');
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl('/protectora');
+
+        expect(router.url).toBe('/protectora/dashboard');
+    });
+
+    it('should redirect /admin to its dashboard', async () => {
+        authenticate('ADMIN');
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl('/admin');
+
+        expect(router.url).toBe('/admin/dashboard');
+    });
+
+    // Anonymous access protection
     it.each([
-        ['/protectora', '/protectora/dashboard'],
-        ['/admin', '/admin/dashboard'],
-    ])('should redirect %s to %s', async (url, destination) => {
+        '/favoritos',
+        '/match',
+        '/mi-cuenta',
+        '/protectora/dashboard',
+        '/protectora/mis-gatos',
+        '/protectora/publicar-gato',
+        '/protectora/solicitudes',
+        '/protectora/mi-protectora',
+        '/admin/dashboard',
+        '/admin/verificaciones',
+        '/admin/protectoras',
+    ])('should redirect anonymous users from %s to auth', async (url) => {
         const harness = await RouterTestingHarness.create();
         const router = TestBed.inject(Router);
 
         await harness.navigateByUrl(url);
 
-        expect(router.url).toBe(destination);
+        expect(router.url).toBe('/auth');
+    });
+
+    // Role-based access protection
+    it.each([
+        '/protectora/dashboard',
+        '/admin/dashboard',
+    ])('should deny adopter access to %s', async (url) => {
+        authenticate('ADOPTER');
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl(url);
+
+        expect(router.url).toBe('/adoptar');
+    });
+
+    it.each([
+        '/favoritos',
+        '/admin/dashboard',
+    ])('should deny shelter access to %s', async (url) => {
+        authenticate('SHELTER');
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl(url);
+
+        expect(router.url).toBe('/protectora/dashboard');
+    });
+
+    it.each([
+        '/favoritos',
+        '/protectora/dashboard',
+    ])('should deny admin access to %s', async (url) => {
+        authenticate('ADMIN');
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl(url);
+
+        expect(router.url).toBe('/admin/dashboard');
+    });
+
+    // Session error protection
+    it('should deny private access when the session has an error', async () => {
+        status.set('error');
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl('/favoritos');
+
+        expect(router.url).toBe('/auth');
     });
 
     // Not found route

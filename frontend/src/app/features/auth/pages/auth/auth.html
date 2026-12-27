@@ -16,7 +16,32 @@
 
     <div class="registration">
 
-        @if (result(); as registration) {
+        <div class="auth-navigation" role="group" aria-label="Acceso a NOI">
+            <button
+                type="button"
+                [class.active]="mode() === 'login'"
+                [attr.aria-pressed]="mode() === 'login'"
+                [disabled]="registerForm().submitting() || retryingVerification()"
+                (click)="setMode('login')"
+            >
+                Iniciar sesión
+            </button>
+
+            <button
+                type="button"
+                [class.active]="mode() === 'register'"
+                [attr.aria-pressed]="mode() === 'register'"
+                [disabled]="registerForm().submitting() || retryingVerification()"
+                (click)="setMode('register')"
+            >
+                Crear cuenta
+            </button>
+        </div>
+
+        @if (mode() === 'login') {
+            <app-login-form />
+        } @else if (result(); as registration) {
+
             <div class="registration-success" aria-live="polite">
                 <h1>¡Bienvenido a NOI!</h1>
 
@@ -67,153 +92,186 @@
                     </p>
                 }
             </div>
+
         } @else {
-            <h1>Crea tu cuenta</h1>
 
-            <form (submit)="onSubmit($event)" novalidate>
-
-                <div class="form-field">
-                    <label for="firstName">Nombre</label>
-
-                    <input
-                        id="firstName"
-                        type="text"
-                        autocomplete="given-name"
-                        [formField]="registerForm.firstName"
+            <div class="account-type-section">
+                @if (!registerForm().submitting()) {
+                    <app-account-type-selector
+                        [accountType]="accountType()"
+                        (accountTypeChange)="setAccountType($event)"
                     />
+                }
+            </div>
 
-                    @if (registerForm.firstName().touched()) {
-                        @for (error of registerForm.firstName().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
-                        }
-                    }
+            @if (accountType() === 'shelter') {
+
+                <div class="shelter-registration">
+                    <h1>Registro de protectora</h1>
+
+                    <p>
+                        El registro de protectoras estará disponible
+                        próximamente.
+                    </p>
+
+                    <button
+                        type="button"
+                        (click)="setMode('login')"
+                    >
+                        Ya tengo una cuenta
+                    </button>
                 </div>
 
-                <div class="form-field">
-                    <label for="lastName">Apellidos</label>
+            } @else {
 
-                    <input
-                        id="lastName"
-                        type="text"
-                        autocomplete="family-name"
-                        [formField]="registerForm.lastName"
-                    />
+                <h1>Crea tu cuenta</h1>
 
-                    @if (registerForm.lastName().touched()) {
-                        @for (error of registerForm.lastName().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
-                        }
-                    }
-                </div>
+                <form (submit)="onSubmit($event)" novalidate>
 
-                <div class="form-field">
-                    <label for="locality">Localidad</label>
+                    <div class="form-field">
+                        <label for="firstName">Nombre</label>
 
-                    <input
-                        id="locality"
-                        type="text"
-                        autocomplete="address-level2"
-                        [formField]="registerForm.locality"
-                    />
-
-                    @if (registerForm.locality().touched()) {
-                        @for (error of registerForm.locality().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
-                        }
-                    }
-                </div>
-
-                <div class="form-field">
-                    <label for="email">Correo electrónico</label>
-
-                    <input
-                        id="email"
-                        type="email"
-                        autocomplete="email"
-                        [formField]="registerForm.email"
-                    />
-
-                    @if (registerForm.email().touched()) {
-                        @for (error of registerForm.email().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
-                        }
-                    }
-                </div>
-
-                <div class="form-field">
-                    <label for="password">Contraseña</label>
-
-                    <input
-                        id="password"
-                        type="password"
-                        autocomplete="new-password"
-                        aria-describedby="password-hint"
-                        [formField]="registerForm.password"
-                    />
-
-                    <small id="password-hint">
-                        Mínimo 12 caracteres.
-                    </small>
-
-                    @if (registerForm.password().touched()) {
-                        @for (error of registerForm.password().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
-                        }
-                    }
-                </div>
-
-                <div class="form-field">
-                    <label for="confirmPassword">Confirmar contraseña</label>
-
-                    <input
-                        id="confirmPassword"
-                        type="password"
-                        autocomplete="new-password"
-                        [formField]="registerForm.confirmPassword"
-                    />
-
-                    @if (registerForm.confirmPassword().touched()) {
-                        @for (error of registerForm.confirmPassword().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
-                        }
-                    }
-                </div>
-
-                <div class="form-field">
-                    <label class="terms">
                         <input
-                            type="checkbox"
-                            [formField]="registerForm.acceptTerms"
+                            id="firstName"
+                            type="text"
+                            autocomplete="given-name"
+                            [formField]="registerForm.firstName"
                         />
 
-                        Acepto los términos y condiciones.
-                    </label>
-
-                    @if (registerForm.acceptTerms().touched()) {
-                        @for (error of registerForm.acceptTerms().errors(); track error) {
-                            <small class="form-error">{{ error.message }}</small>
+                        @if (registerForm.firstName().touched()) {
+                            @for (error of registerForm.firstName().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
                         }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="lastName">Apellidos</label>
+
+                        <input
+                            id="lastName"
+                            type="text"
+                            autocomplete="family-name"
+                            [formField]="registerForm.lastName"
+                        />
+
+                        @if (registerForm.lastName().touched()) {
+                            @for (error of registerForm.lastName().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="locality">Localidad</label>
+
+                        <input
+                            id="locality"
+                            type="text"
+                            autocomplete="address-level2"
+                            [formField]="registerForm.locality"
+                        />
+
+                        @if (registerForm.locality().touched()) {
+                            @for (error of registerForm.locality().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="email">Correo electrónico</label>
+
+                        <input
+                            id="email"
+                            type="email"
+                            autocomplete="email"
+                            [formField]="registerForm.email"
+                        />
+
+                        @if (registerForm.email().touched()) {
+                            @for (error of registerForm.email().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="password">Contraseña</label>
+
+                        <input
+                            id="password"
+                            type="password"
+                            autocomplete="new-password"
+                            aria-describedby="password-hint"
+                            [formField]="registerForm.password"
+                        />
+
+                        <small id="password-hint">
+                            Mínimo 12 caracteres.
+                        </small>
+
+                        @if (registerForm.password().touched()) {
+                            @for (error of registerForm.password().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label for="confirmPassword">Confirmar contraseña</label>
+
+                        <input
+                            id="confirmPassword"
+                            type="password"
+                            autocomplete="new-password"
+                            [formField]="registerForm.confirmPassword"
+                        />
+
+                        @if (registerForm.confirmPassword().touched()) {
+                            @for (error of registerForm.confirmPassword().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <label class="terms">
+                            <input
+                                type="checkbox"
+                                [formField]="registerForm.acceptTerms"
+                            />
+
+                            Acepto los términos y condiciones.
+                        </label>
+
+                        @if (registerForm.acceptTerms().touched()) {
+                            @for (error of registerForm.acceptTerms().errors(); track error) {
+                                <small class="form-error">{{ error.message }}</small>
+                            }
+                        }
+                    </div>
+
+                    @if (errorMessage()) {
+                        <p class="form-error" role="alert">
+                            {{ errorMessage() }}
+                        </p>
                     }
-                </div>
 
-                @if (errorMessage()) {
-                    <p class="form-error" role="alert">
-                        {{ errorMessage() }}
-                    </p>
-                }
+                    <button
+                        type="submit"
+                        [disabled]="
+                            registerForm().submitting() ||
+                            authService.isInitializing()
+                        "
+                    >
+                        {{ registerForm().submitting()
+                            ? 'Creando cuenta...'
+                            : 'Crear cuenta' }}
+                    </button>
 
-                <button
-                    type="submit"
-                    [disabled]="
-                        registerForm().submitting() ||
-                        authService.isInitializing()
-                    "
-                >
-                    {{ registerForm().submitting()
-                        ? 'Creando cuenta...'
-                        : 'Crear cuenta' }}
-                </button>
-            </form>
+                </form>
+            }
         }
 
     </div>

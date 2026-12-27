@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from './auth';
+import { SessionService } from './session';
 import { environment } from '../../../environments/environment';
 
 export interface RegisterAdopterData {
@@ -35,6 +36,7 @@ export interface RegistrationResult {
 })
 export class RegistrationService {
     private readonly authService = inject(AuthService);
+    private readonly sessionService = inject(SessionService);
     private readonly http = inject(HttpClient);
 
     private readonly apiUrl = environment.apiUrl.replace(/\/+$/, '');
@@ -80,6 +82,11 @@ export class RegistrationService {
                     },
                 },
             ),
+        );
+
+        this.sessionService.acceptRegisteredProfile(
+            user.uid,
+            profile,
         );
 
         if (user.emailVerified) {

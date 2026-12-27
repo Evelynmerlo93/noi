@@ -1,0 +1,14 @@
+@if (errorMessage()) {
+    <p class="error-message" role="alert">
+        {{ errorMessage() }}
+    </p>
+}
+
+<button
+    type="button"
+    class="logout-button"
+    [disabled]="isLoggingOut()"
+    (click)="logout()"
+>
+    {{ isLoggingOut() ? 'Cerrando sesión...' : 'Cerrar sesión' }}
+</button>

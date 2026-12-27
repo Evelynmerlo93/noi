@@ -415,4 +415,131 @@ describe('SessionService', () => {
         expect(service.status()).toBe('authenticated');
         expect(service.isAuthenticated()).toBe(true);
     });
+
+    it('should accept a registered profile after a failed profile lookup', async () => {
+        profileServiceMock.getProfile.mockRejectedValueOnce(
+            new Error('Profile not found'),
+        );
+
+        await restoreSession();
+
+        expect(service.status()).toBe('error');
+
+        service.acceptRegisteredProfile(mockUser.uid, profile);
+
+        TestBed.tick();
+
+        expect(service.profile()).toEqual(profile);
+        expect(service.status()).toBe('authenticated');
+        expect(service.isAuthenticated()).toBe(true);
+        expect(service.error()).toBeNull();
+
+        expect(profileServiceMock.getProfile)
+            .toHaveBeenCalledExactlyOnceWith(mockUser);
+    });
+
+    it('should ignore a registered profile belonging to another user', async () => {
+        await restoreSession();
+
+        service.acceptRegisteredProfile(
+            anotherUser.uid,
+            anotherProfile,
+        );
+
+        expect(service.profile()).toEqual(profile);
+        expect(service.role()).toBe('ADOPTER');
+        expect(service.isAuthenticated()).toBe(true);
+    });
+
+    it('should ignore a registered profile without an active user', () => {
+        initializing.set(false);
+        TestBed.tick();
+
+        service.acceptRegisteredProfile(mockUser.uid, profile);
+
+        expect(service.profile()).toBeNull();
+        expect(service.status()).toBe('anonymous');
+        expect(service.isAuthenticated()).toBe(false);
+    });
+
+    it('should ignore an outdated profile response after registration', async () => {
+        let resolveProfile!: (value: UserProfile) => void;
+
+        profileServiceMock.getProfile.mockReturnValueOnce(
+            new Promise<UserProfile>((resolve) => {
+                resolveProfile = resolve;
+            }),
+        );
+
+        currentUser.set(mockUser);
+        initializing.set(false);
+        TestBed.tick();
+
+        expect(service.status()).toBe('loading');
+
+        service.acceptRegisteredProfile(mockUser.uid, profile);
+
+        resolveProfile({
+            ...profile,
+            firstName: 'Outdated name',
+        });
+
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(service.profile()).toEqual(profile);
+        expect(service.status()).toBe('authenticated');
+    });
+
+    it('should ignore an outdated profile error after registration', async () => {
+        let rejectProfile!: (reason: Error) => void;
+
+        profileServiceMock.getProfile.mockReturnValueOnce(
+            new Promise<UserProfile>((_, reject) => {
+                rejectProfile = reject;
+            }),
+        );
+
+        currentUser.set(mockUser);
+        initializing.set(false);
+        TestBed.tick();
+
+        service.acceptRegisteredProfile(mockUser.uid, profile);
+
+        rejectProfile(new Error('Profile not found'));
+
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(service.profile()).toEqual(profile);
+        expect(service.status()).toBe('authenticated');
+        expect(service.error()).toBeNull();
+    });
+
+    it('should ignore a registered profile while logout is in progress', async () => {
+        await restoreSession();
+
+        let completeLogout!: () => void;
+
+        authServiceMock.logout.mockImplementationOnce(
+            () => new Promise<void>((resolve) => {
+                completeLogout = () => {
+                    currentUser.set(null);
+                    resolve();
+                };
+            }),
+        );
+
+        const logout = service.logout();
+
+        service.acceptRegisteredProfile(mockUser.uid, profile);
+
+        expect(service.profile()).toBeNull();
+        expect(service.isAuthenticated()).toBe(false);
+
+        completeLogout();
+        await logout;
+
+        expect(service.status()).toBe('anonymous');
+    });
 });
