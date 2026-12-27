@@ -2,6 +2,7 @@ import {
     Injectable,
     BadRequestException,
     ConflictException,
+    NotFoundException,
 } from '@nestjs/common';
 
 import type { DecodedIdToken } from 'firebase-admin/auth';
@@ -25,6 +26,19 @@ const profileSelect = {
 @Injectable()
 export class AuthService {
     constructor(private readonly prisma: PrismaService) { }
+
+    async getProfile(uid: string) {
+        const profile = await this.prisma.user.findUnique({
+            where: { firebaseUid: uid },
+            select: profileSelect,
+        });
+
+        if (!profile) {
+            throw new NotFoundException('User profile not found');
+        }
+
+        return profile;
+    }
 
     async registerAdopter(
         identity: Pick<DecodedIdToken, 'uid' | 'email'>,

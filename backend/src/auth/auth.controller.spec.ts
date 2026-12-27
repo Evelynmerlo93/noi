@@ -1,4 +1,7 @@
-import { UnauthorizedException } from '@nestjs/common';
+import {
+  UnauthorizedException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 import type { AuthenticatedRequest } from '../firebase/guards/firebase-auth/firebase-auth.guard.js';
@@ -11,6 +14,7 @@ describe('AuthController', () => {
 
   const authServiceMock = {
     registerAdopter: vi.fn(),
+    getProfile: vi.fn(),
   };
 
   const dto = {
@@ -107,6 +111,45 @@ describe('AuthController', () => {
     expect(() => controller.getMe(createRequest())).toThrow(
       UnauthorizedException,
     );
+  });
+
+  it('should return the authenticated user profile', async () => {
+    const request = createRequest({
+      uid: 'user-123',
+      email: 'adopter@example.com',
+    });
+
+    authServiceMock.getProfile.mockResolvedValue(profile);
+
+    const result = await controller.getProfile(request);
+
+    expect(result).toEqual(profile);
+
+    expect(
+      authServiceMock.getProfile,
+    ).toHaveBeenCalledExactlyOnceWith('user-123');
+  });
+
+  it('should reject profile requests when the user is missing', () => {
+    expect(() => controller.getProfile(createRequest())).toThrow(
+      UnauthorizedException,
+    );
+
+    expect(authServiceMock.getProfile).not.toHaveBeenCalled();
+  });
+
+  it('should propagate profile not found errors', async () => {
+    const request = createRequest({
+      uid: 'user-123',
+    });
+
+    authServiceMock.getProfile.mockRejectedValue(
+      new NotFoundException('User profile not found'),
+    );
+
+    await expect(
+      controller.getProfile(request),
+    ).rejects.toBeInstanceOf(NotFoundException);
   });
 
   it('should delegate adopter registration to AuthService', async () => {

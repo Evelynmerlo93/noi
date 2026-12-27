@@ -1,0 +1,108 @@
+<h1>Inicia sesión</h1>
+
+<form (submit)="onSubmit($event)" novalidate>
+
+    <div class="form-field">
+        <label for="login-email">Correo electrónico</label>
+
+        <input
+            id="login-email"
+            type="email"
+            autocomplete="email"
+            placeholder="nombre@ejemplo.com"
+            [formField]="loginForm.email"
+        />
+
+        @if (loginForm.email().touched()) {
+            @for (error of loginForm.email().errors(); track error) {
+                <small class="form-error">
+                    {{ error.message }}
+                </small>
+            }
+        }
+    </div>
+
+    <div class="form-field">
+        <label for="login-password">Contraseña</label>
+
+        <div class="password-field">
+            <input
+                id="login-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="Introduce tu contraseña"
+                [formField]="loginForm.password"
+            />
+
+            <button
+                class="password-toggle"
+                type="button"
+                (click)="togglePassword()"
+                [attr.aria-label]="
+                    showPassword()
+                        ? 'Ocultar contraseña'
+                        : 'Mostrar contraseña'
+                "
+                aria-controls="login-password"
+            >
+                @if (showPassword()) {
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M3 3l18 18" />
+                        <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                        <path d="M9.9 5.2A10.8 10.8 0 0112 5c6 0 10 7 10 7a18 18 0 01-3 3.8" />
+                        <path d="M6.5 6.5C3.6 8.5 2 12 2 12s4 7 10 7a10 10 0 005-1.5" />
+                    </svg>
+                } @else {
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+                        <circle cx="12" cy="12" r="3" />
+                    </svg>
+                }
+            </button>
+        </div>
+
+        @if (loginForm.password().touched()) {
+            @for (error of loginForm.password().errors(); track error) {
+                <small class="form-error">
+                    {{ error.message }}
+                </small>
+            }
+        }
+    </div>
+
+    @if (errorMessage()) {
+        <p class="form-error error-banner" role="alert">
+            {{ errorMessage() }}
+        </p>
+    }
+
+    <button
+        class="submit-button"
+        type="submit"
+        [disabled]="
+            loginForm().submitting() ||
+            authService.isInitializing()
+        "
+    >
+        {{ loginForm().submitting()
+            ? 'Iniciando sesión...'
+            : 'Iniciar sesión' }}
+    </button>
+
+</form>

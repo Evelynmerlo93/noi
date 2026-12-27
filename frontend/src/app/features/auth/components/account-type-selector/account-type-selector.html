@@ -1,0 +1,71 @@
+<div class="account-selector">
+
+    <p class="selector-label" id="account-type-label">
+        ¿Cómo quieres formar parte de NOI?
+    </p>
+
+    <div
+        class="selector-track"
+        role="group"
+        aria-labelledby="account-type-label"
+    >
+
+        <button
+            type="button"
+            class="account-option adopter"
+            [class.active]="accountType() === 'adopter'"
+            [attr.aria-pressed]="accountType() === 'adopter'"
+            (click)="selectAccountType('adopter')"
+        >
+            <span class="option-icon">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z" />
+                </svg>
+            </span>
+
+            <span>Adoptante</span>
+        </button>
+
+        <button
+            type="button"
+            class="account-option shelter"
+            [class.active]="accountType() === 'shelter'"
+            [attr.aria-pressed]="accountType() === 'shelter'"
+            (click)="selectAccountType('shelter')"
+        >
+            <span class="option-icon">
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                >
+                    <ellipse cx="5.5" cy="9" rx="2.4" ry="3.2"
+                        transform="rotate(-25 5.5 9)" />
+
+                    <ellipse cx="10" cy="5.5" rx="2.3" ry="3.2"
+                        transform="rotate(-10 10 5.5)" />
+
+                    <ellipse cx="15" cy="5.5" rx="2.3" ry="3.2"
+                        transform="rotate(10 15 5.5)" />
+
+                    <ellipse cx="19" cy="9" rx="2.4" ry="3.2"
+                        transform="rotate(25 19 9)" />
+
+                    <path d="M12 11c-2.5 0-3.5 2.8-5.8 4.6C2.5 19 6.5 23 10 20.5c1.3-.9 2.7-.9 4 0 3.5 2.5 7.5-1.5 3.8-4.9C15.5 13.8 14.5 11 12 11z" />
+                </svg>
+            </span>
+
+            <span>Protectora</span>
+        </button>
+
+    </div>
+
+</div>

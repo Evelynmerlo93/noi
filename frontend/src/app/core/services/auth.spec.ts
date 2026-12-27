@@ -4,6 +4,8 @@ import {
     createUserWithEmailAndPassword,
     onAuthStateChanged,
     sendEmailVerification,
+    signInWithEmailAndPassword,
+    signOut,
     type Auth,
     type User,
     type UserCredential,
@@ -16,6 +18,8 @@ vi.mock('firebase/auth', () => ({
     onAuthStateChanged: vi.fn(),
     createUserWithEmailAndPassword: vi.fn(),
     sendEmailVerification: vi.fn(),
+    signInWithEmailAndPassword: vi.fn(),
+    signOut: vi.fn(),
 }));
 
 describe('AuthService', () => {
@@ -119,6 +123,105 @@ describe('AuthService', () => {
                     'TestPassword123!',
                 ),
             ).rejects.toBe(error);
+        });
+    });
+
+    describe('Login', () => {
+        it('should authenticate a user with email and password', async () => {
+            vi.mocked(signInWithEmailAndPassword).mockResolvedValue({
+                user: mockUser,
+            } as UserCredential);
+
+            const result = await service.login(
+                'adopter@example.com',
+                'TestPassword123!',
+            );
+
+            expect(signInWithEmailAndPassword)
+                .toHaveBeenCalledExactlyOnceWith(
+                    mockAuth,
+                    'adopter@example.com',
+                    'TestPassword123!',
+                );
+
+            expect(result).toBe(mockUser);
+        });
+
+        it('should update the user immediately after successful login', async () => {
+            authStateCallback(null);
+
+            vi.mocked(signInWithEmailAndPassword).mockResolvedValue({
+                user: mockUser,
+            } as UserCredential);
+
+            expect(service.user()).toBeNull();
+
+            await service.login(
+                'adopter@example.com',
+                'TestPassword123!',
+            );
+
+            expect(service.user()).toBe(mockUser);
+            expect(service.isInitializing()).toBe(false);
+        });
+
+        it('should normalize the email before login', async () => {
+            vi.mocked(signInWithEmailAndPassword).mockResolvedValue({
+                user: mockUser,
+            } as UserCredential);
+
+            await service.login(
+                ' Adopter@Example.com ',
+                'TestPassword123!',
+            );
+
+            expect(signInWithEmailAndPassword)
+                .toHaveBeenCalledExactlyOnceWith(
+                    mockAuth,
+                    'adopter@example.com',
+                    'TestPassword123!',
+                );
+        });
+
+        it('should propagate login errors', async () => {
+            const error = new Error('Invalid credentials');
+
+            vi.mocked(signInWithEmailAndPassword)
+                .mockRejectedValue(error);
+
+            await expect(
+                service.login(
+                    'adopter@example.com',
+                    'WrongPassword!',
+                ),
+            ).rejects.toBe(error);
+        });
+    });
+
+    describe('Logout', () => {
+        it('should sign out and clear the authenticated user', async () => {
+            authStateCallback(mockUser);
+
+            vi.mocked(signOut).mockResolvedValue(undefined);
+
+            await service.logout();
+
+            expect(signOut)
+                .toHaveBeenCalledExactlyOnceWith(mockAuth);
+
+            expect(service.user()).toBeNull();
+        });
+
+        it('should preserve the authenticated user if logout fails', async () => {
+            authStateCallback(mockUser);
+
+            const error = new Error('Logout failed');
+
+            vi.mocked(signOut).mockRejectedValue(error);
+
+            await expect(service.logout()).rejects.toBe(error);
+
+            expect(service.user()).toBe(mockUser);
         });
     });
 
