@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
     ActivatedRouteSnapshot,
@@ -18,10 +18,16 @@ import {
 describe('authGuard', () => {
     const status = signal<SessionStatus>('anonymous');
     const isAuthenticated = signal(false);
+    const emailVerified = signal(true);
+
+    const canAccessPrivateRoutes = computed(
+        () => isAuthenticated() && emailVerified(),
+    );
 
     let router: Router;
 
     beforeEach(() => {
+        emailVerified.set(true);
         status.set('anonymous');
         isAuthenticated.set(false);
 
@@ -32,6 +38,7 @@ describe('authGuard', () => {
                     provide: SessionService,
                     useValue: {
                         status,
+                        canAccessPrivateRoutes,
                         isAuthenticated
                     }
                 }
@@ -132,6 +139,18 @@ describe('authGuard', () => {
 
         expect(await resultPromise).toEqual(
             router.createUrlTree(['/auth'])
+        );
+    });
+
+    it('should deny access to an authenticated user with unverified email', async () => {
+        status.set('authenticated');
+        isAuthenticated.set(true);
+        emailVerified.set(false);
+
+        const result = await firstValueFrom(executeGuard());
+
+        expect(result).toEqual(
+            router.createUrlTree(['/auth']),
         );
     });
 });

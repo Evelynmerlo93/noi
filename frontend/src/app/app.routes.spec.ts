@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -17,9 +17,15 @@ import type { UserRole } from './core/services/profile';
 describe('Application routing', () => {
     const status = signal<SessionStatus>('anonymous');
     const isAuthenticated = signal(false);
+    const emailVerified = signal(true);
+
+    const canAccessPrivateRoutes = computed(
+        () => isAuthenticated() && emailVerified(),
+    );
     const role = signal<UserRole | null>(null);
 
     beforeEach(() => {
+        emailVerified.set(true);
         status.set('anonymous');
         isAuthenticated.set(false);
         role.set(null);
@@ -50,6 +56,7 @@ describe('Application routing', () => {
                     provide: SessionService,
                     useValue: {
                         status,
+                        canAccessPrivateRoutes,
                         isAuthenticated,
                         role,
                     },
@@ -237,5 +244,38 @@ describe('Application routing', () => {
 
         expect(harness.routeNativeElement?.textContent)
             .toContain('not-found works!');
+    });
+
+    it.each([
+        ['ADOPTER', '/favoritos'],
+        ['SHELTER', '/protectora/dashboard'],
+        ['ADMIN', '/admin/dashboard'],
+    ] as const)(
+        'should block an unverified %s user from %s',
+        async (userRole, url) => {
+            authenticate(userRole);
+            emailVerified.set(false);
+
+            const harness = await RouterTestingHarness.create();
+            const router = TestBed.inject(Router);
+
+            await harness.navigateByUrl(url);
+
+            expect(router.url).toBe('/auth');
+        },
+    );
+
+    it('should allow an unverified user to browse the public catalogue', async () => {
+        authenticate('ADOPTER');
+        emailVerified.set(false);
+
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+
+        await harness.navigateByUrl('/adoptar');
+
+        expect(router.url).toBe('/adoptar');
+        expect(harness.routeNativeElement?.textContent)
+            .toContain('cat-list works!');
     });
 });

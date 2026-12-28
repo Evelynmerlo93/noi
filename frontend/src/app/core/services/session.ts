@@ -55,6 +55,12 @@ export class SessionService {
             this.profile() !== null,
     );
 
+    readonly canAccessPrivateRoutes = computed(
+        () =>
+            this.isAuthenticated() &&
+            this.user()?.emailVerified === true,
+    );
+
     readonly isLoading = computed(
         () =>
             this.status() === 'initializing' ||

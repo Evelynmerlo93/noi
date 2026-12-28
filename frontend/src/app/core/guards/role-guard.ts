@@ -17,11 +17,11 @@ export const roleGuard = (
             filter(
                 (status) =>
                     status !== 'initializing' &&
-                    status !== 'loading'
+                    status !== 'loading',
             ),
             take(1),
             map(() => {
-                if (!sessionService.isAuthenticated()) {
+                if (!sessionService.canAccessPrivateRoutes()) {
                     return router.createUrlTree(['/auth']);
                 }
 
@@ -37,18 +37,18 @@ export const roleGuard = (
 
                     case 'SHELTER':
                         return router.createUrlTree([
-                            '/protectora/dashboard'
+                            '/protectora/dashboard',
                         ]);
 
                     case 'ADMIN':
                         return router.createUrlTree([
-                            '/admin/dashboard'
+                            '/admin/dashboard',
                         ]);
 
                     default:
                         return router.createUrlTree(['/auth']);
                 }
-            })
+            }),
         );
     };
 };

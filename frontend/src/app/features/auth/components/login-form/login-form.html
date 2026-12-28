@@ -74,12 +74,41 @@
         type="submit"
         [disabled]="
             loginForm().submitting() ||
-            authService.isInitializing()
+            authService.isInitializing() ||
+            resendingVerification()
         "
     >
         {{ loginForm().submitting()
             ? 'Iniciando sesión...'
             : 'Iniciar sesión' }}
     </button>
+
+    @if (canResendVerification()) {
+
+        @if (verificationSent()) {
+            <p role="status">
+                Hemos reenviado el correo de verificación.
+                Revisa tu bandeja de entrada y la carpeta de spam.
+                Después, vuelve a iniciar sesión.
+            </p>
+        }
+
+        <button
+            class="submit-button verification-button"
+            type="button"
+            (click)="resendVerification()"
+            [disabled]="
+                resendingVerification() ||
+                verificationSent() ||
+                loginForm().submitting()
+            "
+        >
+            {{ resendingVerification()
+                ? 'Enviando correo...'
+                : verificationSent()
+                    ? 'Correo reenviado'
+                    : 'Reenviar correo de verificación' }}
+        </button>
+    }
 
 </form>

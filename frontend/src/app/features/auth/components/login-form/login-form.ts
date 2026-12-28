@@ -1,6 +1,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     inject,
     signal,
 } from '@angular/core';
@@ -35,8 +36,29 @@ export class LoginForm {
 
     protected readonly authService = inject(AuthService);
 
+    private readonly verificationUid = signal<string | null>(null);
+
     readonly showPassword = signal(false);
     readonly errorMessage = signal('');
+
+    readonly resendingVerification = signal(false);
+    readonly verificationSent = signal(false);
+
+    readonly canResendVerification = computed(() => {
+        const uid = this.verificationUid();
+
+        if (!uid) {
+            return false;
+        }
+
+        const user = this.authService.user();
+
+        return (
+            user !== null &&
+            user.uid === uid &&
+            !user.emailVerified
+        );
+    });
 
     readonly model = signal<LoginData>({
         email: '',
@@ -66,12 +88,16 @@ export class LoginForm {
 
         if (
             this.loginForm().submitting() ||
-            this.authService.isInitializing()
+            this.authService.isInitializing() ||
+            this.resendingVerification()
         ) {
             return;
         }
 
         this.errorMessage.set('');
+        this.verificationUid.set(null);
+        this.verificationSent.set(false);
+
         this.loginForm().markAsTouched();
 
         await submit(this.loginForm, {
@@ -95,10 +121,26 @@ export class LoginForm {
                     return;
                 }
 
-                this.model.update((current) => ({
-                    ...current,
-                    password: '',
-                }));
+                this.loginForm.password().reset('');
+                this.showPassword.set(false);
+
+                if (!this.sessionService.canAccessPrivateRoutes()) {
+                    const user = this.authService.user();
+
+                    if (user && !user.emailVerified) {
+                        this.verificationUid.set(user.uid);
+
+                        this.errorMessage.set(
+                            'Para acceder a tu cuenta, verifica tu correo electrónico y vuelve a iniciar sesión.',
+                        );
+                    } else {
+                        this.errorMessage.set(
+                            'No se ha podido acceder a tu espacio.',
+                        );
+                    }
+
+                    return;
+                }
 
                 try {
                     const navigated = await this.redirectByRole(role);
@@ -115,6 +157,40 @@ export class LoginForm {
                 }
             },
         });
+    }
+
+    async resendVerification(): Promise<void> {
+        const user = this.authService.user();
+
+        if (
+            !user ||
+            user.uid !== this.verificationUid() ||
+            user.emailVerified ||
+            this.resendingVerification() ||
+            this.verificationSent() ||
+            this.loginForm().submitting()
+        ) {
+            return;
+        }
+
+        this.resendingVerification.set(true);
+        this.errorMessage.set('');
+
+        try {
+            await this.authService.sendVerificationEmail(user);
+
+            if (this.canResendVerification()) {
+                this.verificationSent.set(true);
+            }
+        } catch {
+            if (this.canResendVerification()) {
+                this.errorMessage.set(
+                    'No se pudo reenviar el correo. Inténtalo más tarde.',
+                );
+            }
+        } finally {
+            this.resendingVerification.set(false);
+        }
     }
 
     private redirectByRole(role: UserRole): Promise<boolean> {

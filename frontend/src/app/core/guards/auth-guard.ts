@@ -13,13 +13,13 @@ export const authGuard: CanActivateFn = () => {
         filter(
             (status) =>
                 status !== 'initializing' &&
-                status !== 'loading'
+                status !== 'loading',
         ),
         take(1),
         map(() =>
-            sessionService.isAuthenticated()
+            sessionService.canAccessPrivateRoutes()
                 ? true
-                : router.createUrlTree(['/auth'])
-        )
+                : router.createUrlTree(['/auth']),
+        ),
     );
 };

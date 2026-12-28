@@ -542,4 +542,67 @@ describe('SessionService', () => {
 
         expect(service.status()).toBe('anonymous');
     });
+
+    it('should allow private access to a verified authenticated user', async () => {
+        await restoreSession();
+
+        expect(service.isAuthenticated()).toBe(true);
+        expect(service.canAccessPrivateRoutes()).toBe(true);
+    });
+
+    it('should deny private access to a restored unverified account', async () => {
+        currentUser.set({
+            ...mockUser,
+            emailVerified: false,
+        } as User);
+
+        initializing.set(false);
+        TestBed.tick();
+
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(service.profile()).toEqual(profile);
+        expect(service.isAuthenticated()).toBe(true);
+        expect(service.canAccessPrivateRoutes()).toBe(false);
+    });
+
+    it('should deny private access without an authenticated user', () => {
+        initializing.set(false);
+        TestBed.tick();
+
+        expect(service.canAccessPrivateRoutes()).toBe(false);
+    });
+
+    it('should revoke private access after logout', async () => {
+        await restoreSession();
+
+        expect(service.canAccessPrivateRoutes()).toBe(true);
+
+        await service.logout();
+
+        expect(service.canAccessPrivateRoutes()).toBe(false);
+    });
+
+    it('should allow private access after logging in with the verified account', async () => {
+        currentUser.set({
+            ...mockUser,
+            emailVerified: false,
+        } as User);
+
+        initializing.set(false);
+        TestBed.tick();
+
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(service.canAccessPrivateRoutes()).toBe(false);
+
+        await service.login(
+            'adopter@example.com',
+            'TestPassword123!',
+        );
+
+        expect(service.canAccessPrivateRoutes()).toBe(true);
+    });
 });

@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
     ActivatedRouteSnapshot,
@@ -20,11 +20,17 @@ import type { UserRole } from '../services/profile';
 describe('roleGuard', () => {
     const status = signal<SessionStatus>('anonymous');
     const isAuthenticated = signal(false);
+    const emailVerified = signal(true);
+
+    const canAccessPrivateRoutes = computed(
+        () => isAuthenticated() && emailVerified(),
+    );
     const role = signal<UserRole | null>(null);
 
     let router: Router;
 
     beforeEach(() => {
+        emailVerified.set(true);
         status.set('anonymous');
         isAuthenticated.set(false);
         role.set(null);
@@ -36,6 +42,7 @@ describe('roleGuard', () => {
                     provide: SessionService,
                     useValue: {
                         status,
+                        canAccessPrivateRoutes,
                         isAuthenticated,
                         role
                     }
@@ -220,4 +227,20 @@ describe('roleGuard', () => {
             router.createUrlTree(['/adoptar'])
         );
     });
+
+    it.each(['ADOPTER', 'SHELTER', 'ADMIN'] as const)(
+        'should deny private access to an unverified %s user',
+        async (userRole) => {
+            authenticate(userRole);
+            emailVerified.set(false);
+
+            const result = await firstValueFrom(
+                executeGuard(userRole),
+            );
+
+            expect(result).toEqual(
+                router.createUrlTree(['/auth']),
+            );
+        },
+    );
 });

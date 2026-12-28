@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import type { User } from 'firebase/auth';
 
 import { LoginForm } from './login-form';
 import { AuthService } from '../../../../core/services/auth';
@@ -12,6 +13,14 @@ describe('LoginForm', () => {
     let fixture: ComponentFixture<LoginForm>;
 
     const initializing = signal(false);
+    const currentUser = signal<User | null>(null);
+    const privateAccess = signal(true);
+
+    const unverifiedUser = {
+        uid: 'firebase-user-123',
+        email: 'adopter@example.com',
+        emailVerified: false,
+    } as User;
 
     const profile: UserProfile = {
         id: 'database-user-123',
@@ -26,10 +35,13 @@ describe('LoginForm', () => {
 
     const authServiceMock = {
         isInitializing: initializing.asReadonly(),
+        user: currentUser.asReadonly(),
+        sendVerificationEmail: vi.fn(),
     };
 
     const sessionServiceMock = {
         login: vi.fn(),
+        canAccessPrivateRoutes: privateAccess.asReadonly(),
     };
 
     const routerMock = {
@@ -40,8 +52,11 @@ describe('LoginForm', () => {
         vi.resetAllMocks();
 
         initializing.set(false);
+        currentUser.set(null);
+        privateAccess.set(true);
 
         sessionServiceMock.login.mockResolvedValue(profile);
+        authServiceMock.sendVerificationEmail.mockResolvedValue(undefined);
         routerMock.navigate.mockResolvedValue(true);
 
         await TestBed.configureTestingModule({
@@ -83,6 +98,17 @@ describe('LoginForm', () => {
         return new Event('submit', {
             cancelable: true,
         });
+    }
+
+    async function loginUnverified(): Promise<void> {
+        currentUser.set(unverifiedUser);
+        privateAccess.set(false);
+
+        fillValidForm();
+
+        await component.onSubmit(submitEvent());
+
+        fixture.detectChanges();
     }
 
     it('should create', () => {
@@ -165,7 +191,6 @@ describe('LoginForm', () => {
 
     it('should disable the submit button while authentication is initializing', () => {
         initializing.set(true);
-
         fixture.detectChanges();
 
         const button = fixture.nativeElement.querySelector(
@@ -208,12 +233,16 @@ describe('LoginForm', () => {
         },
     );
 
-    it('should clear the password after successful login', async () => {
+    it('should clear the password and reset its state after successful login', async () => {
         fillValidForm();
+
+        component.togglePassword();
 
         await component.onSubmit(submitEvent());
 
         expect(component.model().password).toBe('');
+        expect(component.loginForm.password().touched()).toBe(false);
+        expect(component.showPassword()).toBe(false);
     });
 
     it('should display a generic error when login fails', async () => {
@@ -304,5 +333,147 @@ describe('LoginForm', () => {
         await firstSubmission;
 
         expect(component.loginForm().submitting()).toBe(false);
+    });
+
+    it('should hide the resend button before an unverified login', async () => {
+        expect(component.canResendVerification()).toBe(false);
+
+        expect(
+            fixture.nativeElement.querySelector('.verification-button'),
+        ).toBeNull();
+
+        await component.resendVerification();
+
+        expect(authServiceMock.sendVerificationEmail)
+            .not.toHaveBeenCalled();
+    });
+
+    it('should block navigation and display verification instructions', async () => {
+        await loginUnverified();
+
+        expect(routerMock.navigate).not.toHaveBeenCalled();
+
+        expect(component.errorMessage()).toBe(
+            'Para acceder a tu cuenta, verifica tu correo electrónico y vuelve a iniciar sesión.',
+        );
+
+        expect(component.model().password).toBe('');
+        expect(component.canResendVerification()).toBe(true);
+
+        expect(
+            fixture.nativeElement.querySelector('.verification-button'),
+        ).not.toBeNull();
+    });
+
+    it('should resend the verification email and prevent another successful dispatch', async () => {
+        await loginUnverified();
+
+        await component.resendVerification();
+
+        fixture.detectChanges();
+
+        expect(authServiceMock.sendVerificationEmail)
+            .toHaveBeenCalledExactlyOnceWith(unverifiedUser);
+
+        expect(component.verificationSent()).toBe(true);
+        expect(component.resendingVerification()).toBe(false);
+        expect(component.errorMessage()).toBe('');
+
+        const status = fixture.nativeElement.querySelector(
+            '[role="status"]',
+        ) as HTMLElement;
+
+        expect(status.textContent).toContain(
+            'Hemos reenviado el correo de verificación.',
+        );
+
+        await component.resendVerification();
+
+        expect(authServiceMock.sendVerificationEmail)
+            .toHaveBeenCalledOnce();
+    });
+
+    it('should allow a retry when resending verification fails', async () => {
+        await loginUnverified();
+
+        authServiceMock.sendVerificationEmail.mockRejectedValueOnce(
+            new Error('Verification dispatch failed'),
+        );
+
+        await component.resendVerification();
+
+        expect(component.verificationSent()).toBe(false);
+        expect(component.resendingVerification()).toBe(false);
+
+        expect(component.errorMessage()).toBe(
+            'No se pudo reenviar el correo. Inténtalo más tarde.',
+        );
+
+        await component.resendVerification();
+
+        expect(component.verificationSent()).toBe(true);
+
+        expect(authServiceMock.sendVerificationEmail)
+            .toHaveBeenCalledTimes(2);
+    });
+
+    it('should prevent resending when the authenticated user changes', async () => {
+        await loginUnverified();
+
+        currentUser.set({
+            ...unverifiedUser,
+            uid: 'another-firebase-user',
+        } as User);
+
+        expect(component.canResendVerification()).toBe(false);
+
+        await component.resendVerification();
+
+        expect(authServiceMock.sendVerificationEmail)
+            .not.toHaveBeenCalled();
+    });
+
+    it('should prevent simultaneous verification requests', async () => {
+        await loginUnverified();
+
+        let resolveVerification!: () => void;
+
+        authServiceMock.sendVerificationEmail.mockReturnValueOnce(
+            new Promise<void>((resolve) => {
+                resolveVerification = resolve;
+            }),
+        );
+
+        const firstRequest = component.resendVerification();
+
+        expect(component.resendingVerification()).toBe(true);
+
+        await component.resendVerification();
+
+        expect(authServiceMock.sendVerificationEmail)
+            .toHaveBeenCalledOnce();
+
+        resolveVerification();
+
+        await firstRequest;
+
+        expect(component.resendingVerification()).toBe(false);
+        expect(component.verificationSent()).toBe(true);
+    });
+
+    it('should not resend verification for an already verified user', async () => {
+        await loginUnverified();
+
+        currentUser.set({
+            ...unverifiedUser,
+            emailVerified: true,
+        } as User);
+
+        expect(component.canResendVerification()).toBe(false);
+
+        await component.resendVerification();
+
+        expect(authServiceMock.sendVerificationEmail)
+            .not.toHaveBeenCalled();
     });
 });
