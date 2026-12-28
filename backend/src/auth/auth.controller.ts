@@ -6,8 +6,8 @@ import {
     HttpStatus,
     Post,
     Req,
-    UseGuards,
     UnauthorizedException,
+    UseGuards,
     ValidationPipe,
 } from '@nestjs/common';
 
@@ -37,6 +37,18 @@ export class AuthController {
             email: user.email ?? null,
             emailVerified: user.email_verified ?? false,
         };
+    }
+
+    @Get('profile')
+    @UseGuards(FirebaseAuthGuard)
+    getProfile(@Req() request: AuthenticatedRequest) {
+        const user = request.user;
+
+        if (!user) {
+            throw new UnauthorizedException();
+        }
+
+        return this.authService.getProfile(user.uid);
     }
 
     @Post('register/adopter')

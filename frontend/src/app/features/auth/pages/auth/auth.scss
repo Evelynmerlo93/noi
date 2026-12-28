@@ -3,7 +3,7 @@
     padding: 32px 16px;
 }
 
-// Registration layout
+// Authentication layout
 .registration-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -33,17 +33,15 @@
     display: none;
     font-family: var(--font-heading);
     font-weight: 700;
-    color: var(--color-primary);
     line-height: 1.1;
     letter-spacing: -0.03em;
 }
 
-// Registration card
+// Authentication card
 .registration {
-    width: 100%;
     min-width: 0;
     padding: 32px 24px;
-    background-color: var(--color-surface);
+    background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
     box-shadow: 0 8px 32px rgb(68 54 95 / 6%);
@@ -54,6 +52,78 @@ h1 {
     font-size: clamp(2rem, 5vw, 2.75rem);
     font-weight: 700;
     letter-spacing: -0.04em;
+    color: var(--color-primary);
+}
+
+// Login and registration navigation
+.auth-navigation {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px;
+    margin-bottom: 28px;
+    background: var(--color-lavender);
+    border-radius: var(--radius-full);
+
+    button {
+        min-width: 0;
+        min-height: 44px;
+        padding: 10px 12px;
+        background: transparent;
+        color: var(--color-primary);
+        font-size: 0.875rem;
+
+        &:hover:not(:disabled):not(.active) {
+            background: var(--color-surface);
+        }
+
+        &.active {
+            background: var(--color-primary);
+            color: var(--color-surface);
+        }
+    }
+}
+
+// Account type selector
+.account-type-section {
+    margin-bottom: 28px;
+
+    &:empty {
+        display: none;
+    }
+}
+
+// Registration states
+.shelter-registration,
+.registration-success {
+    display: flex;
+    flex-direction: column;
+
+    h1,
+    p {
+        margin: 0;
+    }
+}
+
+.shelter-registration {
+    gap: 20px;
+
+    p {
+        color: var(--color-text-muted);
+        line-height: 1.6;
+    }
+}
+
+.registration-success {
+    gap: 16px;
+
+    p {
+        overflow-wrap: anywhere;
+    }
+
+    button {
+        margin-top: 12px;
+    }
 }
 
 // Registration form
@@ -81,26 +151,24 @@ form {
     }
 }
 
+// Inputs
 input:not([type='checkbox']) {
     width: 100%;
     min-height: 48px;
     padding: 12px 16px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-sm);
-    background-color: var(--color-background);
+    background: var(--color-background);
     color: var(--color-text);
-    font: inherit;
-    transition:
-        border-color 150ms ease,
-        background-color 150ms ease;
+    transition: border-color 150ms, background-color 150ms;
 
-    &:hover {
+    &:hover,
+    &:focus {
         border-color: var(--color-primary);
     }
 
     &:focus {
-        border-color: var(--color-primary);
-        background-color: var(--color-surface);
+        background: var(--color-surface);
     }
 
     &[aria-invalid='true'] {
@@ -135,7 +203,7 @@ input:not([type='checkbox']) {
 p.form-error {
     margin: 0;
     padding: 12px 16px;
-    background-color: #FCEAEA;
+    background: #FCEAEA;
     border-radius: var(--radius-sm);
 }
 
@@ -146,16 +214,13 @@ button {
     padding: 14px 24px;
     border: 0;
     border-radius: var(--radius-full);
-    background-color: var(--color-primary);
+    background: var(--color-primary);
     color: var(--color-surface);
     font-weight: 600;
-    transition:
-        background-color 150ms ease,
-        color 150ms ease,
-        transform 150ms ease;
+    transition: background-color 150ms, color 150ms, transform 150ms;
 
     &:hover:not(:disabled) {
-        background-color: var(--color-secondary);
+        background: var(--color-secondary);
         color: var(--color-primary);
     }
 
@@ -169,26 +234,6 @@ button {
     }
 }
 
-// Registration confirmation
-.registration-success {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-
-    h1 {
-        margin: 0;
-    }
-
-    p {
-        margin: 0;
-        overflow-wrap: anywhere;
-    }
-
-    button {
-        margin-top: 12px;
-    }
-}
-
 // Tablet
 @media (min-width: 768px) {
     :host {
@@ -197,6 +242,11 @@ button {
 
     .registration {
         padding: 40px;
+    }
+
+    .auth-navigation button {
+        font-size: 1rem;
+        min-height: 48px;
     }
 
     form {
@@ -218,12 +268,11 @@ button {
         max-width: 1120px;
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         gap: 24px;
-        align-items: stretch;
     }
 
     .registration-brand {
         padding: 48px 32px;
-background-color: var(--color-primary);
+        background: var(--color-primary);
         border-radius: var(--radius-lg);
         gap: 24px;
     }
@@ -232,12 +281,12 @@ background-color: var(--color-primary);
         width: 200px;
     }
 
-.brand-heading {
-    display: block;
-    margin: 0;
-    font-size: clamp(2rem, 3vw, 3rem);
-    color: var(--color-secondary);
-}
+    .brand-heading {
+        display: block;
+        margin: 0;
+        font-size: clamp(2rem, 3vw, 3rem);
+        color: var(--color-secondary);
+    }
 }
 
 // Accessibility

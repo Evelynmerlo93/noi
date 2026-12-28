@@ -1,0 +1,148 @@
+:host {
+    display: block;
+    width: 100%;
+    min-width: 0;
+}
+
+.account-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.selector-label {
+    margin: 0;
+    color: var(--color-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+// Selector container
+.selector-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+
+    padding: 5px;
+    background-color: var(--color-lavender);
+    border-radius: var(--radius-full);
+}
+
+// Account options
+.account-option {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-width: 0;
+    min-height: 52px;
+    padding: 6px 10px;
+
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: transparent;
+
+    color: var(--color-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    transition:
+        background-color 200ms ease,
+        color 200ms ease,
+        transform 200ms ease;
+
+    &:hover:not(.active) {
+        background-color: var(--color-surface);
+    }
+
+    &:active {
+        transform: scale(0.97);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 3px;
+    }
+}
+
+// Active adopter option
+.adopter.active {
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+}
+
+// Active shelter option
+.shelter.active {
+    background-color: var(--color-secondary);
+    color: var(--color-primary);
+}
+
+// Circular icons inspired by NOI Match
+.option-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+
+    width: 36px;
+    height: 36px;
+
+    border-radius: var(--radius-full);
+    background-color: var(--color-surface);
+    color: var(--color-primary);
+
+    transition: transform 200ms ease;
+}
+
+// External Phosphor icons
+.icon {
+    display: block;
+    width: 20px;
+    height: 20px;
+
+    background-color: currentColor;
+
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.icon-heart {
+    mask-image: url('/icons/heart.svg');
+}
+
+.icon-paw {
+    mask-image: url('/icons/paw-print.svg');
+}
+
+.active .option-icon {
+    transform: rotate(-8deg);
+}
+
+// Responsive
+@media (min-width: 768px) {
+    .account-option {
+        gap: 12px;
+        min-height: 60px;
+        font-size: 1rem;
+    }
+
+    .option-icon {
+        width: 44px;
+        height: 44px;
+    }
+
+    .icon {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+// Accessibility
+@media (prefers-reduced-motion: reduce) {
+    .account-option,
+    .option-icon {
+        transition: none;
+    }
+}

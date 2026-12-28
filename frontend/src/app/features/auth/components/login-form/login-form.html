@@ -1,0 +1,114 @@
+<h1>Inicia sesión</h1>
+
+<form (submit)="onSubmit($event)" novalidate>
+
+    <div class="form-field">
+        <label for="login-email">Correo electrónico</label>
+
+        <input
+            id="login-email"
+            type="email"
+            autocomplete="email"
+            placeholder="nombre@ejemplo.com"
+            [formField]="loginForm.email"
+        />
+
+        @if (loginForm.email().touched()) {
+            @for (error of loginForm.email().errors(); track error) {
+                <small class="form-error">
+                    {{ error.message }}
+                </small>
+            }
+        }
+    </div>
+
+    <div class="form-field">
+        <label for="login-password">Contraseña</label>
+
+        <div class="password-field">
+            <input
+                id="login-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="current-password"
+                placeholder="Introduce tu contraseña"
+                [formField]="loginForm.password"
+            />
+
+            <button
+                class="password-toggle"
+                type="button"
+                (click)="togglePassword()"
+                [attr.aria-label]="
+                    showPassword()
+                        ? 'Ocultar contraseña'
+                        : 'Mostrar contraseña'
+                "
+                aria-controls="login-password"
+            >
+                <span
+                    class="icon"
+                    [class.icon-eye]="!showPassword()"
+                    [class.icon-eye-slash]="showPassword()"
+                    aria-hidden="true"
+                ></span>
+            </button>
+        </div>
+
+        @if (loginForm.password().touched()) {
+            @for (error of loginForm.password().errors(); track error) {
+                <small class="form-error">
+                    {{ error.message }}
+                </small>
+            }
+        }
+    </div>
+
+    @if (errorMessage()) {
+        <p class="form-error error-banner" role="alert">
+            {{ errorMessage() }}
+        </p>
+    }
+
+    <button
+        class="submit-button"
+        type="submit"
+        [disabled]="
+            loginForm().submitting() ||
+            authService.isInitializing() ||
+            resendingVerification()
+        "
+    >
+        {{ loginForm().submitting()
+            ? 'Iniciando sesión...'
+            : 'Iniciar sesión' }}
+    </button>
+
+    @if (canResendVerification()) {
+
+        @if (verificationSent()) {
+            <p role="status">
+                Hemos reenviado el correo de verificación.
+                Revisa tu bandeja de entrada y la carpeta de spam.
+                Después, vuelve a iniciar sesión.
+            </p>
+        }
+
+        <button
+            class="submit-button verification-button"
+            type="button"
+            (click)="resendVerification()"
+            [disabled]="
+                resendingVerification() ||
+                verificationSent() ||
+                loginForm().submitting()
+            "
+        >
+            {{ resendingVerification()
+                ? 'Enviando correo...'
+                : verificationSent()
+                    ? 'Correo reenviado'
+                    : 'Reenviar correo de verificación' }}
+        </button>
+    }
+
+</form>

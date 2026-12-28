@@ -1,0 +1,45 @@
+:host {
+    display: block;
+    padding: 32px 16px;
+}
+
+.profile {
+    max-width: 640px;
+    margin: 0 auto;
+}
+
+h1 {
+    margin: 0 0 24px;
+    color: var(--color-primary);
+    font-size: clamp(2rem, 5vw, 2.75rem);
+}
+
+.session-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+
+    h2 {
+        margin: 0;
+        color: var(--color-primary);
+    }
+
+    p {
+        margin: 0;
+        line-height: 1.6;
+    }
+}
+
+@media (min-width: 768px) {
+    :host {
+        padding: 48px 24px;
+    }
+
+    .session-section {
+        padding: 32px;
+    }
+}

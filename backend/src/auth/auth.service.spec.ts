@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  NotFoundException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 
@@ -73,6 +74,54 @@ describe('AuthService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('should return the profile associated with the Firebase UID', async () => {
+    prismaMock.user.findUnique.mockResolvedValue(profile);
+
+    const result = await service.getProfile(identity.uid);
+
+    expect(result).toEqual(profile);
+
+    expect(
+      prismaMock.user.findUnique,
+    ).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        firebaseUid: identity.uid,
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        locality: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
+  });
+
+  it('should throw NotFoundException when the profile does not exist', async () => {
+    prismaMock.user.findUnique.mockResolvedValue(null);
+
+    await expect(
+      service.getProfile(identity.uid),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
+  });
+
+  it('should propagate unexpected errors when retrieving a profile', async () => {
+    const error = new Error('Database connection failed');
+
+    prismaMock.user.findUnique.mockRejectedValue(error);
+
+    await expect(
+      service.getProfile(identity.uid),
+    ).rejects.toBe(error);
   });
 
   it('should create an adopter profile with the server-assigned role', async () => {

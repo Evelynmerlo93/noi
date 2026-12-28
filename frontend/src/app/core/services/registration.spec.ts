@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { User } from 'firebase/auth';
 
 import { AuthService } from './auth';
+import { SessionService } from './session';
 import {
     RegistrationService,
     type RegisterAdopterData,
@@ -37,6 +38,10 @@ describe('RegistrationService', () => {
         isInitializing: initializing.asReadonly(),
         createAccount: vi.fn(),
         sendVerificationEmail: vi.fn(),
+    };
+
+    const sessionMock = {
+        acceptRegisteredProfile: vi.fn(),
     };
 
     const registrationData: RegisterAdopterData = {
@@ -80,6 +85,10 @@ describe('RegistrationService', () => {
                 {
                     provide: AuthService,
                     useValue: authMock,
+                },
+                {
+                    provide: SessionService,
+                    useValue: sessionMock,
                 },
             ],
         });
@@ -161,7 +170,6 @@ describe('RegistrationService', () => {
         currentUser.set(mockUser);
 
         const registration = service.registerAdopter(registrationData);
-
         const req = await vi.waitFor(() => httpTesting.expectOne(url));
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
@@ -185,6 +193,7 @@ describe('RegistrationService', () => {
         ).rejects.toThrow('Another account is already authenticated');
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
+
         httpTesting.expectNone(url);
     });
 
@@ -197,6 +206,7 @@ describe('RegistrationService', () => {
         ).rejects.toThrow('Terms must be accepted');
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
+
         httpTesting.expectNone(url);
     });
 
@@ -208,6 +218,7 @@ describe('RegistrationService', () => {
         ).rejects.toThrow('Authentication is initializing');
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
+
         httpTesting.expectNone(url);
     });
 
@@ -221,6 +232,7 @@ describe('RegistrationService', () => {
         ).rejects.toBe(error);
 
         httpTesting.expectNone(url);
+
         expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
     });
 
@@ -234,6 +246,7 @@ describe('RegistrationService', () => {
         ).rejects.toBe(error);
 
         httpTesting.expectNone(url);
+
         expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
     });
 
@@ -256,6 +269,7 @@ describe('RegistrationService', () => {
         await rejection;
 
         expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
+        expect(sessionMock.acceptRegisteredProfile).not.toHaveBeenCalled();
 
         currentUser.set(mockUser);
 
@@ -273,6 +287,9 @@ describe('RegistrationService', () => {
         });
 
         expect(authMock.createAccount).toHaveBeenCalledTimes(1);
+
+        expect(sessionMock.acceptRegisteredProfile)
+            .toHaveBeenCalledExactlyOnceWith(mockUser.uid, profile);
     });
 
     it('should not send verification emails to verified users', async () => {
@@ -293,6 +310,9 @@ describe('RegistrationService', () => {
         });
 
         expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
+
+        expect(sessionMock.acceptRegisteredProfile)
+            .toHaveBeenCalledExactlyOnceWith(mockUser.uid, profile);
     });
 
     it('should preserve the registered profile if email verification fails', async () => {
@@ -310,5 +330,46 @@ describe('RegistrationService', () => {
             profile,
             verificationStatus: 'failed',
         });
+
+        expect(sessionMock.acceptRegisteredProfile)
+            .toHaveBeenCalledExactlyOnceWith(mockUser.uid, profile);
+    });
+
+    it('should synchronize the session after the backend saves the profile', async () => {
+        const registration = service.registerAdopter(registrationData);
+
+        const req = await vi.waitFor(() => httpTesting.expectOne(url));
+
+        expect(sessionMock.acceptRegisteredProfile)
+            .not.toHaveBeenCalled();
+
+        req.flush(profile);
+
+        await registration;
+
+        expect(sessionMock.acceptRegisteredProfile)
+            .toHaveBeenCalledExactlyOnceWith(mockUser.uid, profile);
+    });
+
+    it('should not synchronize the session when profile creation fails', async () => {
+        const registration = service.registerAdopter(registrationData);
+
+        const rejection = expect(registration)
+            .rejects.toMatchObject({ status: 500 });
+
+        const req = await vi.waitFor(() => httpTesting.expectOne(url));
+
+        req.flush(
+            { message: 'Database error' },
+            { status: 500, statusText: 'Internal Server Error' },
+        );
+
+        await rejection;
+
+        expect(sessionMock.acceptRegisteredProfile)
+            .not.toHaveBeenCalled();
+
+        expect(authMock.sendVerificationEmail)
+            .not.toHaveBeenCalled();
     });
 });

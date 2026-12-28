@@ -1,0 +1,178 @@
+:host {
+    display: block;
+    min-width: 0;
+}
+
+h1 {
+    margin: 0 0 28px;
+    font-family: var(--font-heading);
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--color-primary);
+}
+
+// Login form
+form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-primary);
+    }
+}
+
+// Inputs
+input {
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font: inherit;
+
+    transition:
+        border-color 150ms ease,
+        background-color 150ms ease;
+
+    &::placeholder {
+        color: var(--color-text-muted);
+    }
+
+    &:hover {
+        border-color: var(--color-primary);
+    }
+
+    &:focus {
+        border-color: var(--color-primary);
+        background-color: var(--color-surface);
+    }
+
+    &[aria-invalid='true'] {
+        border-color: var(--color-error);
+    }
+}
+
+// Password visibility
+.password-field {
+    position: relative;
+
+    input {
+        padding-right: 56px;
+    }
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+
+    display: grid;
+    place-items: center;
+
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+
+    &:hover {
+        background-color: var(--color-secondary);
+    }
+}
+
+// External Phosphor icons
+.icon {
+    display: block;
+    width: 22px;
+    height: 22px;
+
+    background-color: currentColor;
+
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.icon-eye {
+    mask-image: url('/icons/eye.svg');
+}
+
+.icon-eye-slash {
+    mask-image: url('/icons/eye-slash.svg');
+}
+
+// Validation messages
+.form-error {
+    color: var(--color-error);
+    font-size: 0.875rem;
+}
+
+.error-banner {
+    margin: 0;
+    padding: 12px 16px;
+    background-color: #FCEAEA;
+    border-radius: var(--radius-sm);
+}
+
+// Submit button
+.submit-button {
+    width: 100%;
+    min-height: 48px;
+    padding: 14px 24px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary);
+    color: var(--color-surface);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        transform 150ms ease;
+
+    &:hover:not(:disabled) {
+        background-color: var(--color-secondary);
+        color: var(--color-primary);
+    }
+
+    &:active:not(:disabled) {
+        transform: scale(0.98);
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+// Accessibility
+button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    input,
+    button {
+        transition: none;
+    }
+}

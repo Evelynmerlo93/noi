@@ -3,6 +3,8 @@ import {
     createUserWithEmailAndPassword,
     onAuthStateChanged,
     sendEmailVerification,
+    signInWithEmailAndPassword,
+    signOut,
     type User,
 } from 'firebase/auth';
 
@@ -38,6 +40,23 @@ export class AuthService {
         );
 
         return credential.user;
+    }
+
+    async login(email: string, password: string): Promise<User> {
+        const credential = await signInWithEmailAndPassword(
+            this.auth,
+            email.trim().toLowerCase(),
+            password,
+        );
+
+        this.currentUser.set(credential.user);
+
+        return credential.user;
+    }
+
+    async logout(): Promise<void> {
+        await signOut(this.auth);
+        this.currentUser.set(null);
     }
 
     async sendVerificationEmail(user: User): Promise<void> {
