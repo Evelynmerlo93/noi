@@ -18,10 +18,11 @@ import {
 
 import { AuthService } from './auth.service.js';
 import { RegisterAdopterDto } from './dto/register-adopter.dto.js';
+import { RegisterShelterDto } from './dto/register-shelter.dto.js';
 
 @Controller('auth')
 export class AuthController {
-    constructor(private readonly authService: AuthService) { }
+    constructor(private readonly authService: AuthService) {}
 
     @Get('me')
     @UseGuards(FirebaseAuthGuard)
@@ -72,5 +73,28 @@ export class AuthController {
         }
 
         return this.authService.registerAdopter(user, dto);
+    }
+
+    @Post('register/shelter')
+    @HttpCode(HttpStatus.OK)
+    @UseGuards(FirebaseAuthGuard)
+    registerShelter(
+        @Req() request: AuthenticatedRequest,
+        @Body(
+            new ValidationPipe({
+                transform: true,
+                whitelist: true,
+                forbidNonWhitelisted: true,
+            }),
+        )
+        dto: RegisterShelterDto,
+    ) {
+        const user = request.user;
+
+        if (!user) {
+            throw new UnauthorizedException();
+        }
+
+        return this.authService.registerShelter(user, dto);
     }
 }
