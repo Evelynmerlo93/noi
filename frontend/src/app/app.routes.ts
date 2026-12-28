@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { authGuard } from './core/guards/auth-guard';
 import { roleGuard } from './core/guards/role-guard';
+import { shelterApprovalGuard } from './core/guards/shelter-approval-guard';
 
 export const routes: Routes = [
     // Public and adopter routes
@@ -9,32 +10,32 @@ export const routes: Routes = [
         path: '',
         loadComponent: () =>
             import('./layouts/public-layout/public-layout')
-                .then(m => m.PublicLayout),
+                .then(loadedModule => loadedModule.PublicLayout),
         children: [
             {
                 path: '',
                 pathMatch: 'full',
                 loadComponent: () =>
                     import('./features/home/pages/home/home')
-                        .then(m => m.Home)
+                        .then(loadedModule => loadedModule.Home)
             },
             {
                 path: 'adoptar',
                 loadComponent: () =>
                     import('./features/cats/pages/cat-list/cat-list')
-                        .then(m => m.CatList)
+                        .then(loadedModule => loadedModule.CatList)
             },
             {
                 path: 'adoptar/:id',
                 loadComponent: () =>
                     import('./features/cats/pages/cat-detail/cat-detail')
-                        .then(m => m.CatDetail)
+                        .then(loadedModule => loadedModule.CatDetail)
             },
             {
                 path: 'auth',
                 loadComponent: () =>
                     import('./features/auth/pages/auth/auth')
-                        .then(m => m.Auth)
+                        .then(loadedModule => loadedModule.Auth)
             },
             {
                 path: 'favoritos',
@@ -44,7 +45,7 @@ export const routes: Routes = [
                 ],
                 loadComponent: () =>
                     import('./features/favorites/pages/favorites/favorites')
-                        .then(m => m.Favorites)
+                        .then(loadedModule => loadedModule.Favorites)
             },
             {
                 path: 'match',
@@ -54,7 +55,7 @@ export const routes: Routes = [
                 ],
                 loadComponent: () =>
                     import('./features/match/pages/match/match')
-                        .then(m => m.Match)
+                        .then(loadedModule => loadedModule.Match)
             },
             {
                 path: 'mi-cuenta',
@@ -64,7 +65,7 @@ export const routes: Routes = [
                 ],
                 loadComponent: () =>
                     import('./features/profile/pages/profile/profile')
-                        .then(m => m.Profile)
+                        .then(loadedModule => loadedModule.Profile)
             }
         ]
     },
@@ -78,7 +79,7 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
             import('./layouts/shelter-layout/shelter-layout')
-                .then(m => m.ShelterLayout),
+                .then(loadedModule => loadedModule.ShelterLayout),
         children: [
             {
                 path: '',
@@ -89,31 +90,32 @@ export const routes: Routes = [
                 path: 'dashboard',
                 loadComponent: () =>
                     import('./features/shelter/pages/shelter-dashboard/shelter-dashboard')
-                        .then(m => m.ShelterDashboard)
+                        .then(loadedModule => loadedModule.ShelterDashboard)
             },
             {
                 path: 'mis-gatos',
                 loadComponent: () =>
                     import('./features/shelter/pages/shelter-cats/shelter-cats')
-                        .then(m => m.ShelterCats)
+                        .then(loadedModule => loadedModule.ShelterCats)
             },
             {
                 path: 'publicar-gato',
+                canActivate: [shelterApprovalGuard],
                 loadComponent: () =>
                     import('./features/shelter/pages/publish-cat/publish-cat')
-                        .then(m => m.PublishCat)
+                        .then(loadedModule => loadedModule.PublishCat)
             },
             {
                 path: 'solicitudes',
                 loadComponent: () =>
                     import('./features/shelter/pages/shelter-requests/shelter-requests')
-                        .then(m => m.ShelterRequests)
+                        .then(loadedModule => loadedModule.ShelterRequests)
             },
             {
                 path: 'mi-protectora',
                 loadComponent: () =>
                     import('./features/shelter/pages/shelter-profile/shelter-profile')
-                        .then(m => m.ShelterProfile)
+                        .then(loadedModule => loadedModule.ShelterProfile)
             }
         ]
     },
@@ -127,7 +129,7 @@ export const routes: Routes = [
         ],
         loadComponent: () =>
             import('./layouts/admin-layout/admin-layout')
-                .then(m => m.AdminLayout),
+                .then(loadedModule => loadedModule.AdminLayout),
         children: [
             {
                 path: '',
@@ -138,19 +140,19 @@ export const routes: Routes = [
                 path: 'dashboard',
                 loadComponent: () =>
                     import('./features/admin/pages/admin-dashboard/admin-dashboard')
-                        .then(m => m.AdminDashboard)
+                        .then(loadedModule => loadedModule.AdminDashboard)
             },
             {
                 path: 'verificaciones',
                 loadComponent: () =>
                     import('./features/admin/pages/shelter-verifications/shelter-verifications')
-                        .then(m => m.ShelterVerifications)
+                        .then(loadedModule => loadedModule.ShelterVerifications)
             },
             {
                 path: 'protectoras',
                 loadComponent: () =>
                     import('./features/admin/pages/shelter-management/shelter-management')
-                        .then(m => m.ShelterManagement)
+                        .then(loadedModule => loadedModule.ShelterManagement)
             }
         ]
     },
@@ -160,6 +162,6 @@ export const routes: Routes = [
         path: '**',
         loadComponent: () =>
             import('./features/not-found/pages/not-found/not-found')
-                .then(m => m.NotFound)
+                .then(loadedModule => loadedModule.NotFound)
     }
 ];

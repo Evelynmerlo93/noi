@@ -10,25 +10,60 @@ import { AuthService } from './core/services/auth';
 import { RegistrationService } from './core/services/registration';
 import {
     SessionService,
-    type SessionStatus
+    type SessionStatus,
 } from './core/services/session';
-import type { UserRole } from './core/services/profile';
+import type {
+    UserRole,
+    UserProfile,
+    ShelterVerificationStatus,
+} from './core/services/profile';
 
 describe('Application routing', () => {
     const status = signal<SessionStatus>('anonymous');
     const isAuthenticated = signal(false);
     const emailVerified = signal(true);
+    const role = signal<UserRole | null>(null);
+
+    const verificationStatus =
+        signal<ShelterVerificationStatus>('APPROVED');
 
     const canAccessPrivateRoutes = computed(
         () => isAuthenticated() && emailVerified(),
     );
-    const role = signal<UserRole | null>(null);
+
+    const profile = computed<UserProfile | null>(() => {
+        const userRole = role();
+
+        if (!userRole) {
+            return null;
+        }
+
+        return {
+            id: 'user-123',
+            firstName: 'Test',
+            lastName: 'User',
+            email: 'user@example.com',
+            locality: 'Barcelona',
+            role: userRole,
+            createdAt: '2026-12-28T00:00:00.000Z',
+            updatedAt: '2026-12-28T00:00:00.000Z',
+            shelter: userRole === 'SHELTER'
+                ? {
+                    id: 'shelter-123',
+                    name: 'Protectora NOI',
+                    nif: 'G12345678',
+                    verificationStatus: verificationStatus(),
+                }
+                : null,
+        };
+    });
 
     beforeEach(() => {
         emailVerified.set(true);
         status.set('anonymous');
         isAuthenticated.set(false);
         role.set(null);
+        verificationStatus.set('APPROVED');
 
         TestBed.configureTestingModule({
             providers: [
@@ -59,6 +94,7 @@ describe('Application routing', () => {
                         canAccessPrivateRoutes,
                         isAuthenticated,
                         role,
+                        profile,
                     },
                 },
             ],
@@ -71,7 +107,6 @@ describe('Application routing', () => {
         status.set('authenticated');
     }
 
-    // Public routes
     it.each([
         ['/', 'API connection test'],
         ['/adoptar', 'cat-list works!'],
@@ -86,7 +121,6 @@ describe('Application routing', () => {
             .toContain(content);
     });
 
-    // Adopter routes
     it.each([
         ['/favoritos', 'favorites works!'],
         ['/match', 'match works!'],
@@ -102,14 +136,13 @@ describe('Application routing', () => {
             .toContain(content);
     });
 
-    // Shelter routes
     it.each([
-        ['/protectora/dashboard', 'shelter-dashboard works!'],
+        ['/protectora/dashboard', 'Panel de mi protectora'],
         ['/protectora/mis-gatos', 'shelter-cats works!'],
         ['/protectora/publicar-gato', 'publish-cat works!'],
         ['/protectora/solicitudes', 'shelter-requests works!'],
         ['/protectora/mi-protectora', 'shelter-profile works!'],
-    ])('should navigate to %s as a shelter', async (url, content) => {
+    ])('should navigate to %s as an approved shelter', async (url, content) => {
         authenticate('SHELTER');
 
         const harness = await RouterTestingHarness.create();
@@ -120,7 +153,6 @@ describe('Application routing', () => {
             .toContain(content);
     });
 
-    // Admin routes
     it.each([
         ['/admin/dashboard', 'admin-dashboard works!'],
         ['/admin/verificaciones', 'shelter-verifications works!'],
@@ -136,7 +168,6 @@ describe('Application routing', () => {
             .toContain(content);
     });
 
-    // Default dashboard redirects
     it('should redirect /protectora to its dashboard', async () => {
         authenticate('SHELTER');
 
@@ -159,7 +190,6 @@ describe('Application routing', () => {
         expect(router.url).toBe('/admin/dashboard');
     });
 
-    // Anonymous access protection
     it.each([
         '/favoritos',
         '/match',
@@ -181,7 +211,6 @@ describe('Application routing', () => {
         expect(router.url).toBe('/auth');
     });
 
-    // Role-based access protection
     it.each([
         '/protectora/dashboard',
         '/admin/dashboard',
@@ -224,7 +253,6 @@ describe('Application routing', () => {
         expect(router.url).toBe('/admin/dashboard');
     });
 
-    // Session error protection
     it('should deny private access when the session has an error', async () => {
         status.set('error');
 
@@ -236,7 +264,6 @@ describe('Application routing', () => {
         expect(router.url).toBe('/auth');
     });
 
-    // Not found route
     it('should display the not found page for an unknown URL', async () => {
         const harness = await RouterTestingHarness.create();
 
@@ -275,7 +302,30 @@ describe('Application routing', () => {
         await harness.navigateByUrl('/adoptar');
 
         expect(router.url).toBe('/adoptar');
+
         expect(harness.routeNativeElement?.textContent)
             .toContain('cat-list works!');
     });
+
+    it.each(['PENDING', 'REJECTED'] as const)(
+        'should redirect a shelter with status %s from publication to its dashboard',
+        async (shelterStatus) => {
+            authenticate('SHELTER');
+            verificationStatus.set(shelterStatus);
+
+            const harness = await RouterTestingHarness.create();
+            const router = TestBed.inject(Router);
+
+            await harness.navigateByUrl('/protectora/publicar-gato');
+
+            expect(router.url).toBe('/protectora/dashboard');
+
+            expect(harness.routeNativeElement?.textContent)
+                .toContain('Panel de mi protectora');
+
+            expect(
+                harness.routeNativeElement?.querySelector('.publish-link'),
+            ).toBeNull();
+        },
+    );
 });

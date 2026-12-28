@@ -305,6 +305,7 @@ describe('Application (e2e)', () => {
       role: 'ADOPTER',
       createdAt: '2026-12-23T12:00:00.000Z',
       updatedAt: '2026-12-23T12:00:00.000Z',
+      shelter: null,
     };
 
     beforeEach(() => {
@@ -352,12 +353,26 @@ describe('Application (e2e)', () => {
       expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
     });
 
-    it.each(['ADOPTER', 'SHELTER', 'ADMIN'])(
-      'should return the profile with the database role %s',
-      async (role) => {
+    it.each([
+      { role: 'ADOPTER', status: null },
+      { role: 'ADMIN', status: null },
+      { role: 'SHELTER', status: 'PENDING' },
+      { role: 'SHELTER', status: 'APPROVED' },
+      { role: 'SHELTER', status: 'REJECTED' },
+    ])(
+      'should return a $role profile with verification status $status',
+      async ({ role, status }) => {
         const expectedProfile = {
           ...profile,
           role,
+          shelter: status
+            ? {
+                id: 'shelter-123',
+                name: 'Protectora NOI',
+                nif: 'G12345678',
+                verificationStatus: status,
+              }
+            : null,
         };
 
         prismaMock.user.findUnique.mockResolvedValue(
@@ -387,6 +402,14 @@ describe('Application (e2e)', () => {
               role: true,
               createdAt: true,
               updatedAt: true,
+              shelter: {
+                select: {
+                  id: true,
+                  name: true,
+                  nif: true,
+                  verificationStatus: true,
+                },
+              },
             },
           });
 

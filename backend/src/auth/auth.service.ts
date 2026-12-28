@@ -47,7 +47,7 @@ export class AuthService {
     async getProfile(uid: string) {
         const profile = await this.prisma.user.findUnique({
             where: { firebaseUid: uid },
-            select: profileSelect,
+            select: shelterProfileSelect,
         });
 
         if (!profile) {

@@ -82,11 +82,16 @@ describe('AuthService', () => {
   // Profile retrieval
 
   it('should return the profile associated with the Firebase UID', async () => {
-    prismaMock.user.findUnique.mockResolvedValue(profile);
+    const expectedProfile = {
+      ...profile,
+      shelter: null,
+    };
+
+    prismaMock.user.findUnique.mockResolvedValue(expectedProfile);
 
     const result = await service.getProfile(identity.uid);
 
-    expect(result).toEqual(profile);
+    expect(result).toEqual(expectedProfile);
 
     expect(
       prismaMock.user.findUnique,
@@ -103,6 +108,14 @@ describe('AuthService', () => {
         role: true,
         createdAt: true,
         updatedAt: true,
+        shelter: {
+          select: {
+            id: true,
+            name: true,
+            nif: true,
+            verificationStatus: true,
+          },
+        },
       },
     });
 
