@@ -190,7 +190,7 @@ describe('Auth', () => {
         fixture.detectChanges();
 
         expect(fixture.nativeElement.textContent)
-            .toContain('¡Bienvenido a NOI!');
+            .toContain('¡Ya eres parte de NOI!');
     });
 
     it('should display an error when registration fails', async () => {
@@ -438,7 +438,7 @@ describe('Auth', () => {
         expect(component.accountType()).toBe('shelter');
 
         expect(fixture.nativeElement.textContent)
-            .toContain('Registro de protectora');
+            .toContain('Registra tu protectora');
 
         expect(
             fixture.nativeElement.querySelector('#firstName'),

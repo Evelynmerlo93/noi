@@ -1,0 +1,209 @@
+@if (result(); as registration) {
+
+    <section class="registration-success" aria-live="polite">
+        <h1>¡Ya eres parte de NOI!</h1>
+
+        <p>
+            La cuenta de {{ registration.profile.shelter.name }}
+            se ha registrado correctamente.
+        </p>
+
+        @switch (registration.profile.shelter.verificationStatus) {
+            @case ('PENDING') {
+                <p class="verification-status">
+                    ¡Las primeras patitas ya están aquí!
+                </p>
+
+                <p>
+                    Tu protectora está pendiente de aprobación.
+                    Cuando esté aprobada, podrás ayudar a tus pequeños
+                    felinos a encontrar un hogar.
+                </p>
+            }
+
+            @case ('APPROVED') {
+                <p>
+                    ¡Buenas noticias! Tu protectora está aprobada.
+                </p>
+            }
+
+            @case ('REJECTED') {
+                <p>
+                    No hemos podido aprobar tu protectora.
+                </p>
+            }
+        }
+
+        @switch (registration.verificationStatus) {
+            @case ('sent') {
+                <p>
+                    ¡Solo falta un pasito! Te hemos enviado un correo a
+                    {{ registration.profile.email }}.
+                    Confirma tu dirección de correo electrónico
+                    para acceder a tu cuenta.
+                </p>
+
+                <p>
+                    Si no lo encuentras, revisa tu carpeta de spam.
+                </p>
+            }
+
+            @case ('already-verified') {
+                <p>
+                    ¡Todo listo! Tu correo electrónico está verificado.
+                </p>
+            }
+
+            @case ('failed') {
+                <p>
+                    Tu cuenta está creada, pero no hemos podido
+                    enviarte el correo de verificación.
+                    Puedes solicitar uno nuevo aquí.
+                </p>
+            }
+        }
+
+        @if (registration.verificationStatus !== 'already-verified') {
+            <button
+                type="button"
+                (click)="retryVerification()"
+                [disabled]="retryingVerification()"
+            >
+                {{ retryingVerification()
+                    ? 'Enviando correo...'
+                    : 'Reenviar correo de verificación' }}
+            </button>
+        }
+    </section>
+
+} @else {
+
+    <h1>Registra tu protectora</h1>
+
+    <p class="form-introduction">
+        Juntos podemos ayudar a más gatos a encontrar un hogar.
+        Completa los datos de tu protectora para formar parte de NOI.
+    </p>
+
+    <form (submit)="onSubmit($event)" novalidate>
+
+        @for (group of fieldGroups; track group.title; let index = $index) {
+
+            <section
+                class="form-group"
+                [attr.aria-labelledby]="'shelter-group-' + index"
+            >
+
+                <h2 [id]="'shelter-group-' + index">
+                    {{ group.title }}
+                </h2>
+
+                @for (field of group.fields; track field.key) {
+
+                    @let control = registerForm[field.key];
+                    @let showErrors = control().touched() && control().invalid();
+
+                    <div class="form-field">
+
+                        <p
+                            class="field-label"
+                            [id]="'shelter-' + field.key + '-label'"
+                        >
+                            {{ field.label }}
+                        </p>
+
+                        <input
+                            [id]="'shelter-' + field.key"
+                            [type]="field.type"
+                            [autocomplete]="field.autocomplete"
+                            [formField]="control"
+                            [attr.aria-labelledby]="'shelter-' + field.key + '-label'"
+                            [attr.aria-invalid]="showErrors"
+                            [attr.aria-describedby]="
+                                showErrors
+                                    ? 'shelter-' + field.key + '-errors'
+                                    : field.key === 'password'
+                                        ? 'shelter-password-hint'
+                                        : null
+                            "
+                        />
+
+                        @if (field.key === 'password') {
+                            <p
+                                class="field-hint"
+                                id="shelter-password-hint"
+                            >
+                                Mínimo 12 caracteres.
+                            </p>
+                        }
+
+                        @if (showErrors) {
+                            <ul
+                                class="form-error field-errors"
+                                [id]="'shelter-' + field.key + '-errors'"
+                            >
+                                @for (error of control().errors(); track error) {
+                                    <li>{{ error.message }}</li>
+                                }
+                            </ul>
+                        }
+
+                    </div>
+                }
+
+            </section>
+        }
+
+        <div class="terms">
+            <input
+                id="shelter-terms"
+                type="checkbox"
+                [formField]="registerForm.acceptTerms"
+                aria-labelledby="shelter-terms-label"
+                [attr.aria-describedby]="
+                    registerForm.acceptTerms().touched() &&
+                    registerForm.acceptTerms().invalid()
+                        ? 'shelter-terms-errors'
+                        : null
+                "
+            />
+
+            <p id="shelter-terms-label">
+                Acepto los términos y condiciones.
+            </p>
+        </div>
+
+        @if (
+            registerForm.acceptTerms().touched() &&
+            registerForm.acceptTerms().invalid()
+        ) {
+            <ul
+                id="shelter-terms-errors"
+                class="form-error field-errors"
+            >
+                @for (error of registerForm.acceptTerms().errors(); track error) {
+                    <li>{{ error.message }}</li>
+                }
+            </ul>
+        }
+
+        <button
+            type="submit"
+            [disabled]="
+                registerForm().submitting() ||
+                authService.isInitializing()
+            "
+        >
+            {{ registerForm().submitting()
+                ? 'Sumando patitas a NOI...'
+                : 'Registrar protectora' }}
+        </button>
+
+    </form>
+}
+
+@if (errorMessage()) {
+    <p class="form-error error-banner" role="alert">
+        {{ errorMessage() }}
+    </p>
+}
