@@ -108,4 +108,3 @@ Feature: Login, logout and private route access
   # @automated_mapping = mapped to existing Vitest/API tests.
   # @unit_guard = guard tested independently, not yet applied to private resource endpoints.
   # @manual = demonstrated or reported manually for the adopter role.
-```
