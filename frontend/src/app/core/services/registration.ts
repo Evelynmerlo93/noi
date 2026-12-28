@@ -4,9 +4,12 @@ import { firstValueFrom } from 'rxjs';
 
 import { AuthService } from './auth';
 import { SessionService } from './session';
+import type { ShelterSummary, UserProfile } from './profile';
 import { environment } from '../../../environments/environment';
 
-export interface RegisterAdopterData {
+// Shared registration data
+
+interface RegistrationData {
     firstName: string;
     lastName: string;
     locality: string;
@@ -15,21 +18,59 @@ export interface RegisterAdopterData {
     acceptTerms: boolean;
 }
 
-export interface AdopterProfile {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    locality: string;
-    role: 'ADOPTER';
-    createdAt: string;
-    updatedAt: string;
+// Account-specific registration data
+
+export type RegisterAdopterData = RegistrationData;
+
+export interface RegisterShelterData extends RegistrationData {
+    shelterName: string;
+    nif: string;
+    registrationNumber: string;
+    contactEmail: string;
+    contactPhone: string;
+    shelterLocality: string;
+    website?: string;
+    publicAddress?: string;
 }
 
-export interface RegistrationResult {
-    profile: AdopterProfile;
-    verificationStatus: 'sent' | 'already-verified' | 'failed';
+// Account profiles
+
+export interface AdopterProfile extends UserProfile {
+    role: 'ADOPTER';
 }
+
+export interface ShelterProfile extends UserProfile {
+    role: 'SHELTER';
+    shelter: ShelterSummary;
+}
+
+// Registration result
+
+export type EmailVerificationStatus =
+    | 'sent'
+    | 'already-verified'
+    | 'failed';
+
+export interface RegistrationResult<
+    TProfile extends UserProfile = AdopterProfile,
+> {
+    profile: TProfile;
+    verificationStatus: EmailVerificationStatus;
+}
+
+// API payloads do not contain authentication credentials
+
+type AdopterRegistrationPayload = Omit<
+    RegisterAdopterData,
+    'email' | 'password'
+>;
+
+type ShelterRegistrationPayload = Omit<
+    RegisterShelterData,
+    'email' | 'password'
+>;
+
+type RegistrationEndpoint = 'adopter' | 'shelter';
 
 @Injectable({
     providedIn: 'root',
@@ -41,9 +82,52 @@ export class RegistrationService {
 
     private readonly apiUrl = environment.apiUrl.replace(/\/+$/, '');
 
-    async registerAdopter(
+    registerAdopter(
         data: RegisterAdopterData,
-    ): Promise<RegistrationResult> {
+    ): Promise<RegistrationResult<AdopterProfile>> {
+        return this.register<AdopterProfile>(
+            data,
+            'adopter',
+            this.createProfilePayload(data),
+        );
+    }
+
+    registerShelter(
+        data: RegisterShelterData,
+    ): Promise<RegistrationResult<ShelterProfile>> {
+        return this.register<ShelterProfile>(
+            data,
+            'shelter',
+            {
+                ...this.createProfilePayload(data),
+                shelterName: data.shelterName.trim(),
+                nif: data.nif.trim().toUpperCase(),
+                registrationNumber: data.registrationNumber.trim(),
+                contactEmail: data.contactEmail.trim().toLowerCase(),
+                contactPhone: data.contactPhone.trim(),
+                shelterLocality: data.shelterLocality.trim(),
+                website: data.website?.trim() || undefined,
+                publicAddress: data.publicAddress?.trim() || undefined,
+            },
+        );
+    }
+
+    private createProfilePayload(
+        data: RegistrationData,
+    ): AdopterRegistrationPayload {
+        return {
+            firstName: data.firstName.trim(),
+            lastName: data.lastName.trim(),
+            locality: data.locality.trim(),
+            acceptTerms: data.acceptTerms,
+        };
+    }
+
+    private async register<TProfile extends UserProfile>(
+        data: RegistrationData,
+        endpoint: RegistrationEndpoint,
+        payload: AdopterRegistrationPayload | ShelterRegistrationPayload,
+    ): Promise<RegistrationResult<TProfile>> {
         if (!data.acceptTerms) {
             throw new Error('Terms must be accepted');
         }
@@ -68,14 +152,9 @@ export class RegistrationService {
         const token = await user.getIdToken();
 
         const profile = await firstValueFrom(
-            this.http.post<AdopterProfile>(
-                `${this.apiUrl}/auth/register/adopter`,
-                {
-                    firstName: data.firstName.trim(),
-                    lastName: data.lastName.trim(),
-                    locality: data.locality.trim(),
-                    acceptTerms: data.acceptTerms,
-                },
+            this.http.post<TProfile>(
+                `${this.apiUrl}/auth/register/${endpoint}`,
+                payload,
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,

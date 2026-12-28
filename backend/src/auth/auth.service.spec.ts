@@ -8,7 +8,10 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { Role } from '../generated/prisma/enums.js';
+import {
+  Role,
+  VerificationStatus,
+} from '../generated/prisma/enums.js';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -76,12 +79,19 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
+  // Profile retrieval
+
   it('should return the profile associated with the Firebase UID', async () => {
-    prismaMock.user.findUnique.mockResolvedValue(profile);
+    const expectedProfile = {
+      ...profile,
+      shelter: null,
+    };
+
+    prismaMock.user.findUnique.mockResolvedValue(expectedProfile);
 
     const result = await service.getProfile(identity.uid);
 
-    expect(result).toEqual(profile);
+    expect(result).toEqual(expectedProfile);
 
     expect(
       prismaMock.user.findUnique,
@@ -98,6 +108,14 @@ describe('AuthService', () => {
         role: true,
         createdAt: true,
         updatedAt: true,
+        shelter: {
+          select: {
+            id: true,
+            name: true,
+            nif: true,
+            verificationStatus: true,
+          },
+        },
       },
     });
 
@@ -123,6 +141,8 @@ describe('AuthService', () => {
       service.getProfile(identity.uid),
     ).rejects.toBe(error);
   });
+
+  // Adopter registration
 
   it('should create an adopter profile with the server-assigned role', async () => {
     const result = await service.registerAdopter(identity, dto);
@@ -238,5 +258,197 @@ describe('AuthService', () => {
     await expect(
       service.registerAdopter(identity, dto),
     ).rejects.toBe(error);
+  });
+
+  // Shelter registration
+
+  describe('registerShelter', () => {
+    const shelterIdentity = {
+      uid: 'firebase-shelter-123',
+      email: 'shelter@example.com',
+    };
+
+    const shelterDto = {
+      firstName: 'Ana',
+      lastName: 'Garcia',
+      locality: 'Barcelona',
+      shelterName: 'Protectora de prueba',
+      nif: 'G12345678',
+      registrationNumber: 'REG-001',
+      contactEmail: 'contact@example.com',
+      contactPhone: '+34600123456',
+      shelterLocality: 'Badalona',
+      website: 'https://example.com',
+      publicAddress: 'Calle de prueba 10',
+      acceptTerms: true,
+    };
+
+    const shelterProfile = {
+      ...profile,
+      firstName: shelterDto.firstName,
+      lastName: shelterDto.lastName,
+      email: shelterIdentity.email,
+      role: Role.SHELTER,
+      shelter: {
+        id: 'database-shelter-123',
+        name: shelterDto.shelterName,
+        nif: shelterDto.nif,
+        verificationStatus: VerificationStatus.PENDING,
+      },
+    };
+
+    it('should create a user and a pending shelter together', async () => {
+      prismaMock.user.create.mockResolvedValue(shelterProfile);
+
+      const result = await service.registerShelter(
+        shelterIdentity,
+        shelterDto,
+      );
+
+      expect(result).toEqual(shelterProfile);
+
+      expect(prismaMock.user.create)
+        .toHaveBeenCalledExactlyOnceWith({
+          data: {
+            firebaseUid: shelterIdentity.uid,
+            firstName: shelterDto.firstName,
+            lastName: shelterDto.lastName,
+            email: shelterIdentity.email,
+            locality: shelterDto.locality,
+            role: Role.SHELTER,
+            shelter: {
+              create: {
+                name: shelterDto.shelterName,
+                nif: shelterDto.nif,
+                registrationNumber: shelterDto.registrationNumber,
+                contactEmail: shelterDto.contactEmail,
+                contactPhone: shelterDto.contactPhone,
+                locality: shelterDto.shelterLocality,
+                website: shelterDto.website,
+                publicAddress: shelterDto.publicAddress,
+                verificationStatus: VerificationStatus.PENDING,
+              },
+            },
+          },
+          select: expect.any(Object),
+        });
+    });
+
+    it('should normalize the authenticated email', async () => {
+      prismaMock.user.create.mockResolvedValue(shelterProfile);
+
+      await service.registerShelter(
+        {
+          ...shelterIdentity,
+          email: ' SHELTER@EXAMPLE.COM ',
+        },
+        shelterDto,
+      );
+
+      expect(prismaMock.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            email: 'shelter@example.com',
+          }),
+        }),
+      );
+    });
+
+    it('should reject an identity without an email', async () => {
+      await expect(
+        service.registerShelter(
+          { uid: shelterIdentity.uid },
+          shelterDto,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should return an existing shelter without duplication', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(shelterProfile);
+
+      await expect(
+        service.registerShelter(
+          shelterIdentity,
+          shelterDto,
+        ),
+      ).resolves.toEqual(shelterProfile);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { role: Role.ADOPTER },
+      { role: Role.ADMIN },
+      { email: 'different@example.com' },
+      { shelter: null },
+      {
+        shelter: {
+          ...shelterProfile.shelter,
+          nif: 'G87654321',
+        },
+      },
+    ])(
+      'should reject an incompatible existing account: %j',
+      async (changes) => {
+        prismaMock.user.findUnique.mockResolvedValue({
+          ...shelterProfile,
+          ...changes,
+        });
+
+        await expect(
+          service.registerShelter(
+            shelterIdentity,
+            shelterDto,
+          ),
+        ).rejects.toBeInstanceOf(ConflictException);
+
+        expect(prismaMock.user.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should recover after a concurrent registration', async () => {
+      prismaMock.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(shelterProfile);
+
+      prismaMock.user.create.mockRejectedValue(
+        uniqueConstraintError(),
+      );
+
+      await expect(
+        service.registerShelter(
+          shelterIdentity,
+          shelterDto,
+        ),
+      ).resolves.toEqual(shelterProfile);
+    });
+
+    it('should reject an unresolved unique constraint conflict', async () => {
+      prismaMock.user.create.mockRejectedValue(
+        uniqueConstraintError(),
+      );
+
+      await expect(
+        service.registerShelter(
+          shelterIdentity,
+          shelterDto,
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+
+    it('should propagate unexpected database errors', async () => {
+      const error = new Error('Database connection failed');
+
+      prismaMock.user.create.mockRejectedValue(error);
+
+      await expect(
+        service.registerShelter(
+          shelterIdentity,
+          shelterDto,
+        ),
+      ).rejects.toBe(error);
+    });
   });
 });

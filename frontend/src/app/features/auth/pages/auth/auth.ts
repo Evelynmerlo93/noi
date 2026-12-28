@@ -1,6 +1,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     inject,
     signal,
 } from '@angular/core';
@@ -24,6 +25,7 @@ import {
 } from '../../../../core/services/registration';
 
 import { LoginForm } from '../../components/login-form/login-form';
+import { ShelterRegisterForm } from '../../components/shelter-register-form/shelter-register-form';
 import {
     AccountTypeSelector,
     type AccountType,
@@ -41,6 +43,7 @@ interface RegistrationFormData extends RegisterAdopterData {
         FormField,
         LoginForm,
         AccountTypeSelector,
+        ShelterRegisterForm,
     ],
     templateUrl: './auth.html',
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +51,10 @@ interface RegistrationFormData extends RegisterAdopterData {
 })
 export class Auth {
     private readonly registrationService = inject(RegistrationService);
+
     protected readonly authService = inject(AuthService);
+
+    // Authentication state
 
     readonly mode = signal<AuthMode>('register');
     readonly accountType = signal<AccountType>('adopter');
@@ -56,6 +62,9 @@ export class Auth {
     readonly errorMessage = signal('');
     readonly result = signal<RegistrationResult | null>(null);
     readonly retryingVerification = signal(false);
+    readonly shelterRegistrationBusy = signal(false);
+
+    // Adopter registration model
 
     readonly model = signal<RegistrationFormData>({
         firstName: '',
@@ -66,6 +75,8 @@ export class Auth {
         confirmPassword: '',
         acceptTerms: false,
     });
+
+    // Signal Forms validation
 
     readonly registerForm = form(this.model, (path) => {
         required(path.firstName, {
@@ -139,16 +150,14 @@ export class Auth {
             message: 'Confirma tu contraseña.',
         });
 
-        validate(path.confirmPassword, ({ value, valueOf }) => {
-            if (value() !== valueOf(path.password)) {
-                return {
+        validate(path.confirmPassword, ({ value, valueOf }) =>
+            value() !== valueOf(path.password)
+                ? {
                     kind: 'passwordMismatch',
                     message: 'Las contraseñas no coinciden.',
-                };
-            }
-
-            return null;
-        });
+                }
+                : null,
+        );
 
         validate(path.acceptTerms, ({ value }) =>
             value()
@@ -160,44 +169,43 @@ export class Auth {
         );
     });
 
+    // Shared registration state
+
+    readonly registrationBusy = computed(() =>
+        this.registerForm().submitting() ||
+        this.retryingVerification() ||
+        this.shelterRegistrationBusy(),
+    );
+
+    // Authentication navigation
+
     setMode(mode: AuthMode): void {
         if (
             this.mode() === mode ||
-            this.registerForm().submitting() ||
-            this.retryingVerification()
+            this.registrationBusy()
         ) {
             return;
         }
 
         this.errorMessage.set('');
-
-        this.model.update((current) => ({
-            ...current,
-            password: '',
-            confirmPassword: '',
-        }));
-
+        this.clearPasswords();
         this.mode.set(mode);
     }
 
     setAccountType(type: AccountType): void {
         if (
             this.accountType() === type ||
-            this.registerForm().submitting()
+            this.registrationBusy()
         ) {
             return;
         }
 
         this.errorMessage.set('');
-
-        this.model.update((current) => ({
-            ...current,
-            password: '',
-            confirmPassword: '',
-        }));
-
+        this.clearPasswords();
         this.accountType.set(type);
     }
+
+    // Adopter registration
 
     async onSubmit(event: Event): Promise<void> {
         event.preventDefault();
@@ -205,7 +213,7 @@ export class Auth {
         if (
             this.mode() !== 'register' ||
             this.accountType() !== 'adopter' ||
-            this.registerForm().submitting() ||
+            this.registrationBusy() ||
             this.authService.isInitializing() ||
             this.result()
         ) {
@@ -231,12 +239,7 @@ export class Auth {
                         });
 
                     this.result.set(result);
-
-                    this.model.update((current) => ({
-                        ...current,
-                        password: '',
-                        confirmPassword: '',
-                    }));
+                    this.clearPasswords();
                 } catch (error) {
                     this.errorMessage.set(
                         this.getErrorMessage(error),
@@ -246,6 +249,8 @@ export class Auth {
         });
     }
 
+    // Email verification
+
     async retryVerification(): Promise<void> {
         const result = this.result();
         const user = this.authService.user();
@@ -253,18 +258,19 @@ export class Auth {
         if (
             !result ||
             result.verificationStatus === 'already-verified' ||
-            this.retryingVerification()
+            this.registrationBusy()
         ) {
             return;
         }
 
         if (
             !user ||
-            user.email?.toLowerCase() !== result.profile.email
+            user.email?.trim().toLowerCase() !== result.profile.email
         ) {
             this.errorMessage.set(
                 'No se pudo recuperar tu sesión.',
             );
+
             return;
         }
 
@@ -288,6 +294,18 @@ export class Auth {
             this.retryingVerification.set(false);
         }
     }
+
+    // Form helpers
+
+    private clearPasswords(): void {
+        this.model.update((current) => ({
+            ...current,
+            password: '',
+            confirmPassword: '',
+        }));
+    }
+
+    // Error handling
 
     private getErrorMessage(error: unknown): string {
         if (error instanceof HttpErrorResponse) {

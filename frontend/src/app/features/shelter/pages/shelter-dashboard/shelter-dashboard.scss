@@ -1,0 +1,110 @@
+:host {
+    display: block;
+    padding: 24px 16px;
+}
+
+.dashboard {
+    display: grid;
+    gap: 24px;
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+header {
+    display: grid;
+    gap: 8px;
+
+    h1 {
+        margin: 0;
+        color: var(--color-primary);
+        font-size: clamp(1.75rem, 4vw, 2.5rem);
+    }
+
+    p {
+        margin: 0;
+        color: var(--color-text-muted);
+    }
+}
+
+.approval-status {
+    display: grid;
+    gap: 16px;
+    padding: 24px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+
+    h2,
+    p {
+        margin: 0;
+    }
+
+    h2 {
+        color: var(--color-primary);
+        font-size: 1.5rem;
+    }
+
+    p {
+        line-height: 1.6;
+    }
+}
+
+.status {
+    width: fit-content;
+    padding: 8px 16px;
+    border-radius: var(--radius-full);
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    &.pending {
+        background: var(--color-lavender);
+        color: var(--color-primary);
+    }
+
+    &.approved {
+        background: var(--color-secondary);
+        color: var(--color-primary);
+    }
+
+    &.rejected {
+        background: #FCEAEA;
+        color: var(--color-error);
+    }
+}
+
+.publish-link {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    padding: 12px 24px;
+    border-radius: var(--radius-full);
+    background: var(--color-primary);
+    color: var(--color-surface);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+        background: var(--color-secondary);
+        color: var(--color-primary);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: 3px;
+    }
+}
+
+// Tablet and desktop
+@media (min-width: 768px) {
+    :host {
+        padding: 40px 24px;
+    }
+
+    .approval-status {
+        padding: 32px;
+    }
+
+    .publish-link {
+        justify-self: start;
+    }
+}

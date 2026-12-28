@@ -14,6 +14,8 @@ import {
     RegistrationService,
     type RegisterAdopterData,
     type AdopterProfile,
+    type RegisterShelterData,
+    type ShelterProfile,
 } from './registration';
 import { environment } from '../../../environments/environment';
 
@@ -64,8 +66,9 @@ describe('RegistrationService', () => {
         updatedAt: '2026-12-23T12:00:00Z',
     };
 
-    const url =
-        `${environment.apiUrl.replace(/\/+$/, '')}/auth/register/adopter`;
+    const apiUrl = environment.apiUrl.replace(/\/+$/, '');
+
+    const url = `${apiUrl}/auth/register/adopter`;
 
     beforeEach(() => {
         vi.resetAllMocks();
@@ -100,6 +103,8 @@ describe('RegistrationService', () => {
     afterEach(() => {
         httpTesting.verify();
     });
+
+    // Adopter registration
 
     it('should register an adopter and send a verification email', async () => {
         const registration = service.registerAdopter(registrationData);
@@ -193,7 +198,6 @@ describe('RegistrationService', () => {
         ).rejects.toThrow('Another account is already authenticated');
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
-
         httpTesting.expectNone(url);
     });
 
@@ -206,7 +210,6 @@ describe('RegistrationService', () => {
         ).rejects.toThrow('Terms must be accepted');
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
-
         httpTesting.expectNone(url);
     });
 
@@ -218,7 +221,6 @@ describe('RegistrationService', () => {
         ).rejects.toThrow('Authentication is initializing');
 
         expect(authMock.createAccount).not.toHaveBeenCalled();
-
         httpTesting.expectNone(url);
     });
 
@@ -232,7 +234,6 @@ describe('RegistrationService', () => {
         ).rejects.toBe(error);
 
         httpTesting.expectNone(url);
-
         expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
     });
 
@@ -246,7 +247,6 @@ describe('RegistrationService', () => {
         ).rejects.toBe(error);
 
         httpTesting.expectNone(url);
-
         expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
     });
 
@@ -274,7 +274,6 @@ describe('RegistrationService', () => {
         currentUser.set(mockUser);
 
         const retry = service.registerAdopter(registrationData);
-
         const retryRequest = await vi.waitFor(
             () => httpTesting.expectOne(url),
         );
@@ -299,7 +298,6 @@ describe('RegistrationService', () => {
         } as User);
 
         const registration = service.registerAdopter(registrationData);
-
         const req = await vi.waitFor(() => httpTesting.expectOne(url));
 
         req.flush(profile);
@@ -321,7 +319,6 @@ describe('RegistrationService', () => {
         );
 
         const registration = service.registerAdopter(registrationData);
-
         const req = await vi.waitFor(() => httpTesting.expectOne(url));
 
         req.flush(profile);
@@ -371,5 +368,277 @@ describe('RegistrationService', () => {
 
         expect(authMock.sendVerificationEmail)
             .not.toHaveBeenCalled();
+    });
+
+    // Shelter registration
+
+    describe('registerShelter', () => {
+        const shelterUrl = `${apiUrl}/auth/register/shelter`;
+
+        const mockShelterUser = {
+            ...mockUser,
+            uid: 'firebase-shelter-001',
+            email: 'shelter@example.com',
+        } as User;
+
+        const shelterData: RegisterShelterData = {
+            firstName: 'Ana',
+            lastName: 'Garcia',
+            locality: 'Barcelona',
+            email: 'shelter@example.com',
+            password: 'TestPassword123!',
+            acceptTerms: true,
+            shelterName: 'Protectora de prueba',
+            nif: 'G12345678',
+            registrationNumber: 'REG-001',
+            contactEmail: 'contact@example.com',
+            contactPhone: '+34600123456',
+            shelterLocality: 'Badalona',
+            website: 'https://example.com',
+            publicAddress: 'Calle de prueba 10',
+        };
+
+        const shelterProfile: ShelterProfile = {
+            ...profile,
+            id: 'database-user-002',
+            firstName: shelterData.firstName,
+            lastName: shelterData.lastName,
+            locality: shelterData.locality,
+            email: shelterData.email,
+            role: 'SHELTER',
+            shelter: {
+                id: 'database-shelter-001',
+                name: shelterData.shelterName,
+                nif: shelterData.nif,
+                verificationStatus: 'PENDING',
+            },
+        };
+
+        beforeEach(() => {
+            authMock.createAccount.mockResolvedValue(mockShelterUser);
+        });
+
+        it('should register a shelter using normalized data without sending credentials to the API', async () => {
+            const registration = service.registerShelter({
+                ...shelterData,
+                firstName: ' Ana ',
+                shelterName: ' Protectora de prueba ',
+                email: ' SHELTER@EXAMPLE.COM ',
+                nif: ' g12345678 ',
+                contactEmail: ' CONTACT@EXAMPLE.COM ',
+            });
+
+            const req = await vi.waitFor(
+                () => httpTesting.expectOne(shelterUrl),
+            );
+
+            expect(authMock.createAccount)
+                .toHaveBeenCalledExactlyOnceWith(
+                    shelterData.email,
+                    shelterData.password,
+                );
+
+            expect(req.request.method).toBe('POST');
+
+            expect(req.request.headers.get('Authorization'))
+                .toBe('Bearer valid-id-token');
+
+            expect(req.request.body).toEqual({
+                firstName: shelterData.firstName,
+                lastName: shelterData.lastName,
+                locality: shelterData.locality,
+                acceptTerms: true,
+                shelterName: shelterData.shelterName,
+                nif: shelterData.nif,
+                registrationNumber: shelterData.registrationNumber,
+                contactEmail: shelterData.contactEmail,
+                contactPhone: shelterData.contactPhone,
+                shelterLocality: shelterData.shelterLocality,
+                website: shelterData.website,
+                publicAddress: shelterData.publicAddress,
+            });
+
+            expect(req.request.body).not.toHaveProperty('password');
+            expect(req.request.body).not.toHaveProperty('email');
+            expect(req.request.body).not.toHaveProperty('role');
+            expect(req.request.body).not.toHaveProperty(
+                'verificationStatus',
+            );
+
+            expect(sessionMock.acceptRegisteredProfile)
+                .not.toHaveBeenCalled();
+
+            expect(authMock.sendVerificationEmail)
+                .not.toHaveBeenCalled();
+
+            req.flush(shelterProfile);
+
+            await expect(registration).resolves.toEqual({
+                profile: shelterProfile,
+                verificationStatus: 'sent',
+            });
+
+            expect(sessionMock.acceptRegisteredProfile)
+                .toHaveBeenCalledExactlyOnceWith(
+                    mockShelterUser.uid,
+                    shelterProfile,
+                );
+
+            expect(authMock.sendVerificationEmail)
+                .toHaveBeenCalledExactlyOnceWith(mockShelterUser);
+        });
+
+        it('should reuse an authenticated shelter account', async () => {
+            currentUser.set(mockShelterUser);
+
+            const registration = service.registerShelter(shelterData);
+
+            const req = await vi.waitFor(
+                () => httpTesting.expectOne(shelterUrl),
+            );
+
+            expect(authMock.createAccount).not.toHaveBeenCalled();
+
+            req.flush(shelterProfile);
+
+            await expect(registration).resolves.toEqual({
+                profile: shelterProfile,
+                verificationStatus: 'sent',
+            });
+        });
+
+        it('should not resend verification to an already verified account', async () => {
+            currentUser.set({
+                ...mockShelterUser,
+                emailVerified: true,
+            } as User);
+
+            const registration = service.registerShelter(shelterData);
+
+            const req = await vi.waitFor(
+                () => httpTesting.expectOne(shelterUrl),
+            );
+
+            req.flush(shelterProfile);
+
+            await expect(registration).resolves.toEqual({
+                profile: shelterProfile,
+                verificationStatus: 'already-verified',
+            });
+
+            expect(authMock.sendVerificationEmail)
+                .not.toHaveBeenCalled();
+        });
+
+        it('should preserve the shelter profile when email verification fails', async () => {
+            authMock.sendVerificationEmail.mockRejectedValue(
+                new Error('Verification failed'),
+            );
+
+            const registration = service.registerShelter(shelterData);
+
+            const req = await vi.waitFor(
+                () => httpTesting.expectOne(shelterUrl),
+            );
+
+            req.flush(shelterProfile);
+
+            await expect(registration).resolves.toEqual({
+                profile: shelterProfile,
+                verificationStatus: 'failed',
+            });
+
+            expect(sessionMock.acceptRegisteredProfile)
+                .toHaveBeenCalledExactlyOnceWith(
+                    mockShelterUser.uid,
+                    shelterProfile,
+                );
+        });
+
+        it('should allow retrying after a backend registration error', async () => {
+            const registration = service.registerShelter(shelterData);
+
+            const rejection = expect(registration)
+                .rejects.toMatchObject({ status: 500 });
+
+            const req = await vi.waitFor(
+                () => httpTesting.expectOne(shelterUrl),
+            );
+
+            req.flush(
+                { message: 'Registration failed' },
+                {
+                    status: 500,
+                    statusText: 'Internal Server Error',
+                },
+            );
+
+            await rejection;
+
+            expect(sessionMock.acceptRegisteredProfile)
+                .not.toHaveBeenCalled();
+
+            expect(authMock.sendVerificationEmail)
+                .not.toHaveBeenCalled();
+
+            currentUser.set(mockShelterUser);
+
+            const retry = service.registerShelter(shelterData);
+
+            const retryRequest = await vi.waitFor(
+                () => httpTesting.expectOne(shelterUrl),
+            );
+
+            retryRequest.flush(shelterProfile);
+
+            await expect(retry).resolves.toEqual({
+                profile: shelterProfile,
+                verificationStatus: 'sent',
+            });
+
+            expect(authMock.createAccount).toHaveBeenCalledTimes(1);
+
+            expect(sessionMock.acceptRegisteredProfile)
+                .toHaveBeenCalledExactlyOnceWith(
+                    mockShelterUser.uid,
+                    shelterProfile,
+                );
+        });
+
+        it('should reject shelter registration without accepting terms', async () => {
+            await expect(
+                service.registerShelter({
+                    ...shelterData,
+                    acceptTerms: false,
+                }),
+            ).rejects.toThrow('Terms must be accepted');
+
+            expect(authMock.createAccount).not.toHaveBeenCalled();
+            httpTesting.expectNone(shelterUrl);
+        });
+
+        it('should reject shelter registration when another account is authenticated', async () => {
+            currentUser.set(mockUser);
+
+            await expect(
+                service.registerShelter(shelterData),
+            ).rejects.toThrow(
+                'Another account is already authenticated',
+            );
+
+            expect(authMock.createAccount).not.toHaveBeenCalled();
+            httpTesting.expectNone(shelterUrl);
+        });
+
+        it('should reject shelter registration while authentication is initializing', async () => {
+            initializing.set(true);
+
+            await expect(
+                service.registerShelter(shelterData),
+            ).rejects.toThrow('Authentication is initializing');
+
+            expect(authMock.createAccount).not.toHaveBeenCalled();
+            httpTesting.expectNone(shelterUrl);
+        });
     });
 });

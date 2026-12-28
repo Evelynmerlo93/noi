@@ -1,1 +1,78 @@
-<p>shelter-dashboard works!</p>
+<section class="dashboard">
+
+    <header>
+        <h1>Panel de mi protectora</h1>
+
+        @if (shelter(); as shelterProfile) {
+            <p>{{ shelterProfile.name }}</p>
+        }
+    </header>
+
+    <section class="approval-status" aria-live="polite">
+
+        @if (shelter(); as shelterProfile) {
+
+            @switch (shelterProfile.verificationStatus) {
+
+                @case ('PENDING') {
+                    <h2>¡Ya falta poquito!</h2>
+
+                    <p class="status pending">
+                        Pendiente de aprobación
+                    </p>
+
+                    <p>
+                        Tu protectora está pendiente de revisión.
+                        Cuando esté aprobada, podrás publicar gatos
+                        y ayudarlos a encontrar un hogar.
+                    </p>
+                }
+
+                @case ('APPROVED') {
+                    <h2>¡Todo listo para sumar patitas!</h2>
+
+                    <p class="status approved">
+                        Protectora aprobada
+                    </p>
+
+                    <p>
+                        Ya puedes publicar gatos y acompañarlos
+                        en su camino hacia una nueva familia.
+                    </p>
+
+                    <a
+                        class="publish-link"
+                        routerLink="/protectora/publicar-gato"
+                    >
+                        Publicar un gato
+                    </a>
+                }
+
+                @case ('REJECTED') {
+                    <h2>Necesitamos revisar tus datos</h2>
+
+                    <p class="status rejected">
+                        Protectora no aprobada
+                    </p>
+
+                    <p>
+                        No hemos podido aprobar tu protectora.
+                        Por el momento, no puedes publicar gatos.
+                    </p>
+                }
+            }
+
+        } @else {
+
+            <h2>No hemos podido recuperar tus datos</h2>
+
+            <p>
+                Vuelve a iniciar sesión para consultar
+                el estado de tu protectora.
+            </p>
+
+        }
+
+    </section>
+
+</section>

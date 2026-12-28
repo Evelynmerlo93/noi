@@ -5,7 +5,10 @@ import {
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 import type { AuthenticatedRequest } from '../firebase/guards/firebase-auth/firebase-auth.guard.js';
-import { Role } from '../generated/prisma/enums.js';
+import {
+  Role,
+  VerificationStatus,
+} from '../generated/prisma/enums.js';
 import { AuthController } from './auth.controller.js';
 import type { AuthService } from './auth.service.js';
 
@@ -14,6 +17,7 @@ describe('AuthController', () => {
 
   const authServiceMock = {
     registerAdopter: vi.fn(),
+    registerShelter: vi.fn(),
     getProfile: vi.fn(),
   };
 
@@ -52,6 +56,8 @@ describe('AuthController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  // Authentication
 
   it('should return the authenticated user with a verified email', () => {
     const request = createRequest({
@@ -113,6 +119,8 @@ describe('AuthController', () => {
     );
   });
 
+  // Profile retrieval
+
   it('should return the authenticated user profile', async () => {
     const request = createRequest({
       uid: 'user-123',
@@ -151,6 +159,8 @@ describe('AuthController', () => {
       controller.getProfile(request),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
+
+  // Adopter registration
 
   it('should delegate adopter registration to AuthService', async () => {
     const request = createRequest({
@@ -192,5 +202,88 @@ describe('AuthController', () => {
     await expect(
       controller.registerAdopter(request, dto),
     ).rejects.toBe(error);
+  });
+
+  // Shelter registration
+
+  describe('registerShelter', () => {
+    const shelterDto = {
+      firstName: 'Ana',
+      lastName: 'Garcia',
+      locality: 'Barcelona',
+      shelterName: 'Protectora de prueba',
+      nif: 'G12345678',
+      registrationNumber: 'REG-001',
+      contactEmail: 'contact@example.com',
+      contactPhone: '+34600123456',
+      shelterLocality: 'Badalona',
+      acceptTerms: true,
+    };
+
+    const shelterProfile = {
+      ...profile,
+      firstName: shelterDto.firstName,
+      lastName: shelterDto.lastName,
+      email: 'shelter@example.com',
+      role: Role.SHELTER,
+      shelter: {
+        id: 'database-shelter-123',
+        name: shelterDto.shelterName,
+        nif: shelterDto.nif,
+        verificationStatus: VerificationStatus.PENDING,
+      },
+    };
+
+    it('should delegate shelter registration to AuthService', async () => {
+      const request = createRequest({
+        uid: 'shelter-123',
+        email: 'shelter@example.com',
+        email_verified: false,
+      });
+
+      authServiceMock.registerShelter.mockResolvedValue(
+        shelterProfile,
+      );
+
+      const result = await controller.registerShelter(
+        request,
+        shelterDto,
+      );
+
+      expect(result).toEqual(shelterProfile);
+
+      expect(authServiceMock.registerShelter)
+        .toHaveBeenCalledExactlyOnceWith(
+          request.user,
+          shelterDto,
+        );
+    });
+
+    it('should reject shelter registration without an authenticated user', () => {
+      expect(() =>
+        controller.registerShelter(
+          createRequest(),
+          shelterDto,
+        ),
+      ).toThrow(UnauthorizedException);
+
+      expect(authServiceMock.registerShelter)
+        .not.toHaveBeenCalled();
+    });
+
+    it('should propagate shelter registration errors', async () => {
+      const request = createRequest({
+        uid: 'shelter-123',
+        email: 'shelter@example.com',
+      });
+
+      const error = new Error('Registration failed');
+
+      authServiceMock.registerShelter.mockRejectedValue(error);
+
+      await expect(
+        controller.registerShelter(request, shelterDto),
+      ).rejects.toBe(error);
+    });
   });
 });

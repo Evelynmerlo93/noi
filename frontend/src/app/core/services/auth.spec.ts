@@ -1,26 +1,18 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    createUserWithEmailAndPassword,
-    onAuthStateChanged,
-    sendEmailVerification,
-    signInWithEmailAndPassword,
-    signOut,
-    type Auth,
-    type User,
-    type UserCredential,
+
+import type {
+    Auth,
+    User,
+    UserCredential,
 } from 'firebase/auth';
 
-import { AuthService } from './auth';
-import { FIREBASE_AUTH } from '../providers/firebase.provider';
+import {
+    AuthService,
+    FIREBASE_AUTH_OPERATIONS,
+} from './auth';
 
-vi.mock('firebase/auth', () => ({
-    onAuthStateChanged: vi.fn(),
-    createUserWithEmailAndPassword: vi.fn(),
-    sendEmailVerification: vi.fn(),
-    signInWithEmailAndPassword: vi.fn(),
-    signOut: vi.fn(),
-}));
+import { FIREBASE_AUTH } from '../providers/firebase.provider';
 
 describe('AuthService', () => {
     let service: AuthService;
@@ -28,6 +20,14 @@ describe('AuthService', () => {
 
     const unsubscribe = vi.fn();
     const mockAuth = {} as Auth;
+
+    const operationsMock = {
+        onAuthStateChanged: vi.fn(),
+        createUserWithEmailAndPassword: vi.fn(),
+        signInWithEmailAndPassword: vi.fn(),
+        signOut: vi.fn(),
+        sendEmailVerification: vi.fn(),
+    };
 
     const mockUser = {
         uid: 'test-user-001',
@@ -43,9 +43,13 @@ describe('AuthService', () => {
     beforeEach(() => {
         vi.resetAllMocks();
 
-        vi.mocked(onAuthStateChanged).mockImplementation(
-            (_auth, callback) => {
-                authStateCallback = callback as (user: User | null) => void;
+        operationsMock.onAuthStateChanged.mockImplementation(
+            (
+                _auth: Auth,
+                callback: (user: User | null) => void,
+            ) => {
+                authStateCallback = callback;
+
                 return unsubscribe;
             },
         );
@@ -56,6 +60,10 @@ describe('AuthService', () => {
                 {
                     provide: FIREBASE_AUTH,
                     useValue: mockAuth,
+                },
+                {
+                    provide: FIREBASE_AUTH_OPERATIONS,
+                    useValue: operationsMock,
                 },
             ],
         });
@@ -92,16 +100,17 @@ describe('AuthService', () => {
 
     describe('Account creation', () => {
         it('should create an account and return the Firebase user', async () => {
-            vi.mocked(createUserWithEmailAndPassword).mockResolvedValue({
-                user: unverifiedUser,
-            } as UserCredential);
+            operationsMock.createUserWithEmailAndPassword
+                .mockResolvedValue({
+                    user: unverifiedUser,
+                } as UserCredential);
 
             const result = await service.createAccount(
                 'adopter@example.com',
                 'TestPassword123!',
             );
 
-            expect(createUserWithEmailAndPassword)
+            expect(operationsMock.createUserWithEmailAndPassword)
                 .toHaveBeenCalledExactlyOnceWith(
                     mockAuth,
                     'adopter@example.com',
@@ -114,7 +123,7 @@ describe('AuthService', () => {
         it('should propagate account creation errors', async () => {
             const error = new Error('Email already in use');
 
-            vi.mocked(createUserWithEmailAndPassword)
+            operationsMock.createUserWithEmailAndPassword
                 .mockRejectedValue(error);
 
             await expect(
@@ -128,16 +137,17 @@ describe('AuthService', () => {
 
     describe('Login', () => {
         it('should authenticate a user with email and password', async () => {
-            vi.mocked(signInWithEmailAndPassword).mockResolvedValue({
-                user: mockUser,
-            } as UserCredential);
+            operationsMock.signInWithEmailAndPassword
+                .mockResolvedValue({
+                    user: mockUser,
+                } as UserCredential);
 
             const result = await service.login(
                 'adopter@example.com',
                 'TestPassword123!',
             );
 
-            expect(signInWithEmailAndPassword)
+            expect(operationsMock.signInWithEmailAndPassword)
                 .toHaveBeenCalledExactlyOnceWith(
                     mockAuth,
                     'adopter@example.com',
@@ -150,9 +160,10 @@ describe('AuthService', () => {
         it('should update the user immediately after successful login', async () => {
             authStateCallback(null);
 
-            vi.mocked(signInWithEmailAndPassword).mockResolvedValue({
-                user: mockUser,
-            } as UserCredential);
+            operationsMock.signInWithEmailAndPassword
+                .mockResolvedValue({
+                    user: mockUser,
+                } as UserCredential);
 
             expect(service.user()).toBeNull();
 
@@ -166,16 +177,17 @@ describe('AuthService', () => {
         });
 
         it('should normalize the email before login', async () => {
-            vi.mocked(signInWithEmailAndPassword).mockResolvedValue({
-                user: mockUser,
-            } as UserCredential);
+            operationsMock.signInWithEmailAndPassword
+                .mockResolvedValue({
+                    user: mockUser,
+                } as UserCredential);
 
             await service.login(
                 ' Adopter@Example.com ',
                 'TestPassword123!',
             );
 
-            expect(signInWithEmailAndPassword)
+            expect(operationsMock.signInWithEmailAndPassword)
                 .toHaveBeenCalledExactlyOnceWith(
                     mockAuth,
                     'adopter@example.com',
@@ -186,7 +198,7 @@ describe('AuthService', () => {
         it('should propagate login errors', async () => {
             const error = new Error('Invalid credentials');
 
-            vi.mocked(signInWithEmailAndPassword)
+            operationsMock.signInWithEmailAndPassword
                 .mockRejectedValue(error);
 
             await expect(
@@ -202,11 +214,11 @@ describe('AuthService', () => {
         it('should sign out and clear the authenticated user', async () => {
             authStateCallback(mockUser);
 
-            vi.mocked(signOut).mockResolvedValue(undefined);
+            operationsMock.signOut.mockResolvedValue(undefined);
 
             await service.logout();
 
-            expect(signOut)
+            expect(operationsMock.signOut)
                 .toHaveBeenCalledExactlyOnceWith(mockAuth);
 
             expect(service.user()).toBeNull();
@@ -217,7 +229,7 @@ describe('AuthService', () => {
 
             const error = new Error('Logout failed');
 
-            vi.mocked(signOut).mockRejectedValue(error);
+            operationsMock.signOut.mockRejectedValue(error);
 
             await expect(service.logout()).rejects.toBe(error);
 
@@ -227,24 +239,27 @@ describe('AuthService', () => {
 
     describe('Email verification', () => {
         it('should send a verification email to an unverified user', async () => {
-            vi.mocked(sendEmailVerification).mockResolvedValue(undefined);
+            operationsMock.sendEmailVerification
+                .mockResolvedValue(undefined);
 
             await service.sendVerificationEmail(unverifiedUser);
 
-            expect(sendEmailVerification)
+            expect(operationsMock.sendEmailVerification)
                 .toHaveBeenCalledExactlyOnceWith(unverifiedUser);
         });
 
         it('should not send a verification email to a verified user', async () => {
             await service.sendVerificationEmail(mockUser);
 
-            expect(sendEmailVerification).not.toHaveBeenCalled();
+            expect(operationsMock.sendEmailVerification)
+                .not.toHaveBeenCalled();
         });
 
         it('should propagate email verification errors', async () => {
             const error = new Error('Verification email failed');
 
-            vi.mocked(sendEmailVerification).mockRejectedValue(error);
+            operationsMock.sendEmailVerification
+                .mockRejectedValue(error);
 
             await expect(
                 service.sendVerificationEmail(unverifiedUser),

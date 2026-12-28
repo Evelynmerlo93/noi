@@ -7,6 +7,18 @@ import { environment } from '../../../environments/environment';
 
 export type UserRole = 'ADOPTER' | 'SHELTER' | 'ADMIN';
 
+export type ShelterVerificationStatus =
+    | 'PENDING'
+    | 'APPROVED'
+    | 'REJECTED';
+
+export interface ShelterSummary {
+    id: string;
+    name: string;
+    nif: string;
+    verificationStatus: ShelterVerificationStatus;
+}
+
 export interface UserProfile {
     id: string;
     firstName: string;
@@ -16,6 +28,7 @@ export interface UserProfile {
     role: UserRole;
     createdAt: string;
     updatedAt: string;
+    shelter?: ShelterSummary | null;
 }
 
 @Injectable({

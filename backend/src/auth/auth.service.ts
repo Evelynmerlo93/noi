@@ -9,8 +9,13 @@ import type { DecodedIdToken } from 'firebase-admin/auth';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { Role } from '../generated/prisma/enums.js';
+import {
+    Role,
+    VerificationStatus,
+} from '../generated/prisma/enums.js';
+
 import type { RegisterAdopterDto } from './dto/register-adopter.dto.js';
+import type { RegisterShelterDto } from './dto/register-shelter.dto.js';
 
 const profileSelect = {
     id: true,
@@ -23,14 +28,26 @@ const profileSelect = {
     updatedAt: true,
 } as const satisfies Prisma.UserSelect;
 
+const shelterProfileSelect = {
+    ...profileSelect,
+    shelter: {
+        select: {
+            id: true,
+            name: true,
+            nif: true,
+            verificationStatus: true,
+        },
+    },
+} as const satisfies Prisma.UserSelect;
+
 @Injectable()
 export class AuthService {
-    constructor(private readonly prisma: PrismaService) { }
+    constructor(private readonly prisma: PrismaService) {}
 
     async getProfile(uid: string) {
         const profile = await this.prisma.user.findUnique({
             where: { firebaseUid: uid },
-            select: profileSelect,
+            select: shelterProfileSelect,
         });
 
         if (!profile) {
@@ -101,6 +118,89 @@ export class AuthService {
 
                 throw new ConflictException(
                     'An account already exists',
+                );
+            }
+
+            throw error;
+        }
+    }
+
+    async registerShelter(
+        identity: Pick<DecodedIdToken, 'uid' | 'email'>,
+        dto: RegisterShelterDto,
+    ) {
+        if (!identity.email?.trim()) {
+            throw new BadRequestException(
+                'The authenticated user must have an email',
+            );
+        }
+
+        const email = identity.email.trim().toLowerCase();
+
+        const existingUser = await this.prisma.user.findUnique({
+            where: { firebaseUid: identity.uid },
+            select: shelterProfileSelect,
+        });
+
+        if (existingUser) {
+            if (
+                existingUser.role !== Role.SHELTER ||
+                existingUser.email !== email ||
+                existingUser.shelter?.nif !== dto.nif
+            ) {
+                throw new ConflictException(
+                    'An account already exists',
+                );
+            }
+
+            return existingUser;
+        }
+
+        try {
+            return await this.prisma.user.create({
+                data: {
+                    firebaseUid: identity.uid,
+                    firstName: dto.firstName,
+                    lastName: dto.lastName,
+                    email,
+                    locality: dto.locality,
+                    role: Role.SHELTER,
+                    shelter: {
+                        create: {
+                            name: dto.shelterName,
+                            nif: dto.nif,
+                            registrationNumber: dto.registrationNumber,
+                            contactEmail: dto.contactEmail,
+                            contactPhone: dto.contactPhone,
+                            locality: dto.shelterLocality,
+                            website: dto.website,
+                            publicAddress: dto.publicAddress,
+                            verificationStatus: VerificationStatus.PENDING,
+                        },
+                    },
+                },
+                select: shelterProfileSelect,
+            });
+        } catch (error) {
+            if (
+                error instanceof Prisma.PrismaClientKnownRequestError &&
+                error.code === 'P2002'
+            ) {
+                const registeredUser = await this.prisma.user.findUnique({
+                    where: { firebaseUid: identity.uid },
+                    select: shelterProfileSelect,
+                });
+
+                if (
+                    registeredUser?.role === Role.SHELTER &&
+                    registeredUser.email === email &&
+                    registeredUser.shelter?.nif === dto.nif
+                ) {
+                    return registeredUser;
+                }
+
+                throw new ConflictException(
+                    'An account or shelter already exists',
                 );
             }
 

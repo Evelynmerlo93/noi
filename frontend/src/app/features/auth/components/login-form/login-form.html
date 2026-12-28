@@ -79,7 +79,7 @@
         "
     >
         {{ loginForm().submitting()
-            ? 'Iniciando sesión...'
+            ? 'Estirando las patitas...'
             : 'Iniciar sesión' }}
     </button>
 
@@ -87,9 +87,10 @@
 
         @if (verificationSent()) {
             <p role="status">
+                ¡Solo falta un pasito!
                 Hemos reenviado el correo de verificación.
-                Revisa tu bandeja de entrada y la carpeta de spam.
-                Después, vuelve a iniciar sesión.
+                Revisa tu bandeja de entrada o la carpeta de spam,
+                confirma tu correo y vuelve a iniciar sesión.
             </p>
         }
 
@@ -106,7 +107,7 @@
             {{ resendingVerification()
                 ? 'Enviando correo...'
                 : verificationSent()
-                    ? 'Correo reenviado'
+                    ? '¡Correo reenviado!'
                     : 'Reenviar correo de verificación' }}
         </button>
     }

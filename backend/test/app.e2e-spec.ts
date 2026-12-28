@@ -305,6 +305,7 @@ describe('Application (e2e)', () => {
       role: 'ADOPTER',
       createdAt: '2026-12-23T12:00:00.000Z',
       updatedAt: '2026-12-23T12:00:00.000Z',
+      shelter: null,
     };
 
     beforeEach(() => {
@@ -346,19 +347,32 @@ describe('Application (e2e)', () => {
         .set('Authorization', 'Bearer invalid-token')
         .expect(401);
 
-      expect(firebaseMock.verifyIdToken).toHaveBeenCalledExactlyOnceWith(
-        'invalid-token',
-      );
+      expect(firebaseMock.verifyIdToken)
+        .toHaveBeenCalledExactlyOnceWith('invalid-token');
 
       expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
     });
 
-    it.each(['ADOPTER', 'SHELTER', 'ADMIN'])(
-      'should return the profile with the database role %s',
-      async (role) => {
+    it.each([
+      { role: 'ADOPTER', status: null },
+      { role: 'ADMIN', status: null },
+      { role: 'SHELTER', status: 'PENDING' },
+      { role: 'SHELTER', status: 'APPROVED' },
+      { role: 'SHELTER', status: 'REJECTED' },
+    ])(
+      'should return a $role profile with verification status $status',
+      async ({ role, status }) => {
         const expectedProfile = {
           ...profile,
           role,
+          shelter: status
+            ? {
+                id: 'shelter-123',
+                name: 'Protectora NOI',
+                nif: 'G12345678',
+                verificationStatus: status,
+              }
+            : null,
         };
 
         prismaMock.user.findUnique.mockResolvedValue(
@@ -388,6 +402,14 @@ describe('Application (e2e)', () => {
               role: true,
               createdAt: true,
               updatedAt: true,
+              shelter: {
+                select: {
+                  id: true,
+                  name: true,
+                  nif: true,
+                  verificationStatus: true,
+                },
+              },
             },
           });
 
@@ -418,6 +440,182 @@ describe('Application (e2e)', () => {
         .expect(500);
 
       expect(prismaMock.user.findUnique).toHaveBeenCalledTimes(1);
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Registration (POST /auth/register/shelter)', () => {
+    const validData = {
+      firstName: 'Ana',
+      lastName: 'Garcia',
+      locality: 'Barcelona',
+      shelterName: 'Protectora de prueba',
+      nif: 'G12345678',
+      registrationNumber: 'REG-001',
+      contactEmail: 'contact@example.com',
+      contactPhone: '+34600123456',
+      shelterLocality: 'Badalona',
+      acceptTerms: true,
+    };
+
+    const shelterProfile = {
+      id: 'database-user-456',
+      firstName: validData.firstName,
+      lastName: validData.lastName,
+      email: 'shelter@example.com',
+      locality: validData.locality,
+      role: 'SHELTER',
+      createdAt: '2026-12-28T12:00:00.000Z',
+      updatedAt: '2026-12-28T12:00:00.000Z',
+      shelter: {
+        id: 'database-shelter-456',
+        name: validData.shelterName,
+        nif: validData.nif,
+        verificationStatus: 'PENDING',
+      },
+    };
+
+    beforeEach(() => {
+      firebaseMock.verifyIdToken.mockResolvedValue({
+        uid: 'firebase-shelter-456',
+        email: 'shelter@example.com',
+        email_verified: false,
+      });
+
+      prismaMock.user.findUnique.mockResolvedValue(null);
+      prismaMock.user.create.mockResolvedValue(shelterProfile);
+    });
+
+    it('should register a shelter with the server-assigned role and pending status', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .set('Authorization', 'Bearer valid-token')
+        .send(validData)
+        .expect(200)
+        .expect(shelterProfile);
+
+      expect(prismaMock.user.create)
+        .toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              firebaseUid: 'firebase-shelter-456',
+              email: 'shelter@example.com',
+              role: 'SHELTER',
+              shelter: {
+                create: expect.objectContaining({
+                  name: validData.shelterName,
+                  nif: validData.nif,
+                  verificationStatus: 'PENDING',
+                }),
+              },
+            }),
+          }),
+        );
+    });
+
+    it('should reject registration without a token', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .send(validData)
+        .expect(401);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject a malformed authorization header', async () => {
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .set('Authorization', 'Basic invalid-token')
+        .send(validData)
+        .expect(401);
+
+      expect(firebaseMock.verifyIdToken).not.toHaveBeenCalled();
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject an invalid token', async () => {
+      firebaseMock.verifyIdToken.mockRejectedValue(
+        new Error('Invalid token'),
+      );
+
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .set('Authorization', 'Bearer invalid-token')
+        .send(validData)
+        .expect(401);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { firstName: '' },
+      { shelterName: '   ' },
+      { nif: 'INVALID' },
+      { registrationNumber: undefined },
+      { contactEmail: 'invalid-email' },
+      { contactPhone: 'invalid-phone' },
+      { acceptTerms: false },
+      { role: 'ADMIN' },
+      { verificationStatus: 'APPROVED' },
+      { firebaseUid: 'another-user' },
+    ])(
+      'should reject invalid registration data: %j',
+      async (invalidData) => {
+        await request(app.getHttpServer())
+          .post('/auth/register/shelter')
+          .set('Authorization', 'Bearer valid-token')
+          .send({
+            ...validData,
+            ...invalidData,
+          })
+          .expect(400);
+
+        expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+        expect(prismaMock.user.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should return the existing shelter on registration retry', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(shelterProfile);
+
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .set('Authorization', 'Bearer valid-token')
+        .send(validData)
+        .expect(200)
+        .expect(shelterProfile);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject an existing account with another role', async () => {
+      prismaMock.user.findUnique.mockResolvedValue({
+        ...shelterProfile,
+        role: 'ADOPTER',
+        shelter: null,
+      });
+
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .set('Authorization', 'Bearer valid-token')
+        .send(validData)
+        .expect(409);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should reject registration with a different NIF', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(shelterProfile);
+
+      await request(app.getHttpServer())
+        .post('/auth/register/shelter')
+        .set('Authorization', 'Bearer valid-token')
+        .send({
+          ...validData,
+          nif: 'G87654321',
+        })
+        .expect(409);
+
       expect(prismaMock.user.create).not.toHaveBeenCalled();
     });
   });
