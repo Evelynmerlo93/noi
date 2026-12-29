@@ -1,1 +1,242 @@
-<p>shelter-verifications works!</p>
+<section class="verification-page">
+
+    <header class="page-header">
+        <h1>Verificación de protectoras</h1>
+
+        <p>
+            Ayúdanos a construir una comunidad segura
+            para todos nuestros michis.
+        </p>
+
+        <button
+            class="refresh-button"
+            type="button"
+            [disabled]="isBusy()"
+            (click)="loadPending()"
+        >
+            Actualizar solicitudes
+        </button>
+    </header>
+
+    @if (errorMessage()) {
+        <p class="feedback error" role="alert">
+            {{ errorMessage() }}
+        </p>
+    }
+
+    @if (successMessage()) {
+        <p class="feedback success" role="status">
+            {{ successMessage() }}
+        </p>
+    }
+
+    @if (loading()) {
+        <p class="loading-message" role="status">
+            Un momento, nos estamos estirando...
+        </p>
+    } @else {
+
+        <section class="verification-workspace">
+
+            <section class="pending-shelters">
+
+                <header class="section-header">
+                    <h2>Solicitudes pendientes</h2>
+
+                    <p class="pending-count">
+                        {{ pendingCount() }}
+                    </p>
+                </header>
+
+                @if (shelters().length === 0) {
+
+                    <article class="empty-state">
+                        <h3>¡Todo al día!</h3>
+
+                        <p>
+                            No hay nuevas protectoras
+                            pendientes de revisión.
+                        </p>
+                    </article>
+
+                } @else {
+
+                    <ul class="shelter-list">
+                        @for (shelter of shelters(); track shelter.id) {
+                            <li>
+                                <button
+                                    class="shelter-item"
+                                    type="button"
+                                    [class.selected]="
+                                        selectedShelterId() === shelter.id
+                                    "
+                                    [attr.aria-pressed]="
+                                        selectedShelterId() === shelter.id
+                                    "
+                                    [disabled]="isBusy()"
+                                    (click)="selectShelter(shelter.id)"
+                                >
+                                    <strong>{{ shelter.name }}</strong>
+                                    <p>{{ shelter.locality }}</p>
+                                    <p class="shelter-nif">
+                                        NIF: {{ shelter.nif }}
+                                    </p>
+                                </button>
+                            </li>
+                        }
+                    </ul>
+
+                }
+
+            </section>
+
+            <section class="shelter-detail">
+
+                @if (selectedShelter(); as shelter) {
+
+                    <header>
+                        <h2>{{ shelter.name }}</h2>
+
+                        <p class="status">
+                            Pendiente de aprobación
+                        </p>
+                    </header>
+
+                    <section class="detail-group">
+                        <h3>Datos de la protectora</h3>
+
+                        <dl>
+                            <dt>NIF</dt>
+                            <dd>{{ shelter.nif }}</dd>
+
+                            <dt>Número de registro</dt>
+                            <dd>{{ shelter.registrationNumber }}</dd>
+
+                            <dt>Correo de contacto</dt>
+                            <dd>{{ shelter.contactEmail }}</dd>
+
+                            <dt>Teléfono</dt>
+                            <dd>{{ shelter.contactPhone }}</dd>
+
+                            <dt>Localidad</dt>
+                            <dd>{{ shelter.locality }}</dd>
+
+                            @if (shelter.website) {
+                                <dt>Página web</dt>
+                                <dd>{{ shelter.website }}</dd>
+                            }
+
+                            @if (shelter.publicAddress) {
+                                <dt>Dirección pública</dt>
+                                <dd>{{ shelter.publicAddress }}</dd>
+                            }
+                        </dl>
+                    </section>
+
+                    <section class="detail-group">
+                        <h3>Datos del representante</h3>
+
+                        <dl>
+                            <dt>Nombre y apellidos</dt>
+                            <dd>
+                                {{ shelter.user.firstName }}
+                                {{ shelter.user.lastName }}
+                            </dd>
+
+                            <dt>Correo electrónico</dt>
+                            <dd>{{ shelter.user.email }}</dd>
+
+                            <dt>Localidad</dt>
+                            <dd>{{ shelter.user.locality }}</dd>
+                        </dl>
+                    </section>
+
+                    <section class="decision">
+                        <h3>Resolver solicitud</h3>
+
+                        <p class="field-hint">
+                            Una vez guardada, la decisión no se puede
+                            cambiar desde este panel.
+                        </p>
+
+                        <button
+                            class="approve-button"
+                            type="button"
+                            [disabled]="isBusy()"
+                            (click)="approve()"
+                        >
+                            {{ saving()
+                                ? 'Guardando decisión...'
+                                : 'Aprobar protectora' }}
+                        </button>
+
+                        <form (submit)="reject($event)" novalidate>
+
+                            <p id="rejection-reason-title">
+                                Motivo del rechazo
+                            </p>
+
+                            <textarea
+                                #reasonInput
+                                id="rejection-reason"
+                                aria-labelledby="rejection-reason-title"
+                                aria-describedby="reason-hint"
+                                [attr.aria-invalid]="!!reasonError()"
+                                [attr.aria-errormessage]="
+                                    reasonError() ? 'reason-error' : null
+                                "
+                                rows="4"
+                                maxlength="500"
+                                required
+                                [disabled]="isBusy()"
+                                [value]="rejectionReason()"
+                                (input)="updateReason(reasonInput.value)"
+                                placeholder="Explica qué datos necesitan revisión..."
+                            ></textarea>
+
+                            <p id="reason-hint" class="field-hint">
+                                {{ rejectionReason().length }}/500 caracteres.
+                                Solo es necesario si rechazas la solicitud.
+                            </p>
+
+                            @if (reasonError()) {
+                                <p
+                                    id="reason-error"
+                                    class="form-error"
+                                    role="alert"
+                                >
+                                    {{ reasonError() }}
+                                </p>
+                            }
+
+                            <button
+                                class="reject-button"
+                                type="submit"
+                                [disabled]="isBusy()"
+                            >
+                                Rechazar protectora
+                            </button>
+
+                        </form>
+                    </section>
+
+                } @else {
+
+                    <article class="empty-state">
+                        <h2>Cada protectora cuenta, mucho.</h2>
+
+                        <p>
+                            Selecciona una protectora para consultar
+                            sus datos y resolver su solicitud.
+                        </p>
+                    </article>
+
+                }
+
+            </section>
+
+        </section>
+
+    }
+
+</section>

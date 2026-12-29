@@ -79,8 +79,6 @@ describe('AuthService', () => {
     expect(service).toBeDefined();
   });
 
-  // Profile retrieval
-
   it('should return the profile associated with the Firebase UID', async () => {
     const expectedProfile = {
       ...profile,
@@ -114,10 +112,38 @@ describe('AuthService', () => {
             name: true,
             nif: true,
             verificationStatus: true,
+            rejectionReason: true,
           },
         },
       },
     });
+
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
+  });
+
+  it('should return the rejection reason for a rejected shelter', async () => {
+    const shelterUid = 'firebase-shelter-123';
+
+    const rejectedProfile = {
+      ...profile,
+      role: Role.SHELTER,
+      email: 'shelter@example.com',
+      shelter: {
+        id: 'database-shelter-123',
+        name: 'Protectora de prueba',
+        nif: 'G12345678',
+        verificationStatus: VerificationStatus.REJECTED,
+        rejectionReason: 'Registration documents are incomplete',
+      },
+    };
+
+    prismaMock.user.findUnique.mockResolvedValue(
+      rejectedProfile,
+    );
+
+    await expect(
+      service.getProfile(shelterUid),
+    ).resolves.toEqual(rejectedProfile);
 
     expect(prismaMock.user.create).not.toHaveBeenCalled();
   });
@@ -141,8 +167,6 @@ describe('AuthService', () => {
       service.getProfile(identity.uid),
     ).rejects.toBe(error);
   });
-
-  // Adopter registration
 
   it('should create an adopter profile with the server-assigned role', async () => {
     const result = await service.registerAdopter(identity, dto);
@@ -260,8 +284,6 @@ describe('AuthService', () => {
     ).rejects.toBe(error);
   });
 
-  // Shelter registration
-
   describe('registerShelter', () => {
     const shelterIdentity = {
       uid: 'firebase-shelter-123',
@@ -294,6 +316,7 @@ describe('AuthService', () => {
         name: shelterDto.shelterName,
         nif: shelterDto.nif,
         verificationStatus: VerificationStatus.PENDING,
+        rejectionReason: null,
       },
     };
 
@@ -330,7 +353,17 @@ describe('AuthService', () => {
               },
             },
           },
-          select: expect.any(Object),
+          select: expect.objectContaining({
+            shelter: {
+              select: {
+                id: true,
+                name: true,
+                nif: true,
+                verificationStatus: true,
+                rejectionReason: true,
+              },
+            },
+          }),
         });
     });
 

@@ -6,11 +6,36 @@
         @if (shelter(); as shelterProfile) {
             <p>{{ shelterProfile.name }}</p>
         }
+
+        <button
+            class="refresh-button"
+            type="button"
+            (click)="refreshStatus()"
+            [disabled]="refreshing()"
+        >
+            {{ refreshing()
+                ? 'Actualizando estado...'
+                : 'Actualizar estado' }}
+        </button>
     </header>
 
-    <section class="approval-status" aria-live="polite">
+    @if (errorMessage()) {
+        <p class="refresh-error" role="alert">
+            {{ errorMessage() }}
+        </p>
+    }
 
-        @if (shelter(); as shelterProfile) {
+    <section
+        class="approval-status"
+        aria-live="polite"
+        [attr.aria-busy]="refreshing()"
+    >
+
+        @if (refreshing()) {
+
+            <p>Estamos consultando el estado de tu protectora.</p>
+
+        } @else if (shelter(); as shelterProfile) {
 
             @switch (shelterProfile.verificationStatus) {
 
@@ -59,6 +84,14 @@
                         No hemos podido aprobar tu protectora.
                         Por el momento, no puedes publicar gatos.
                     </p>
+
+                    @if (shelterProfile.rejectionReason; as reason) {
+                        <section class="rejection-reason">
+                            <h3>Motivo del rechazo</h3>
+
+                            <p>{{ reason }}</p>
+                        </section>
+                    }
                 }
             }
 
@@ -67,8 +100,8 @@
             <h2>No hemos podido recuperar tus datos</h2>
 
             <p>
-                Vuelve a iniciar sesión para consultar
-                el estado de tu protectora.
+                Actualiza el estado o vuelve a iniciar sesión
+                para consultar los datos de tu protectora.
             </p>
 
         }

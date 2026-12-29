@@ -371,6 +371,9 @@ describe('Application (e2e)', () => {
                 name: 'Protectora NOI',
                 nif: 'G12345678',
                 verificationStatus: status,
+                rejectionReason: status === 'REJECTED'
+                  ? 'Missing documentation'
+                  : null,
               }
             : null,
         };
@@ -408,6 +411,7 @@ describe('Application (e2e)', () => {
                   name: true,
                   nif: true,
                   verificationStatus: true,
+                  rejectionReason: true,
                 },
               },
             },
@@ -472,6 +476,7 @@ describe('Application (e2e)', () => {
         name: validData.shelterName,
         nif: validData.nif,
         verificationStatus: 'PENDING',
+        rejectionReason: null,
       },
     };
 

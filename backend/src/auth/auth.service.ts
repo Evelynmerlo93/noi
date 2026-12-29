@@ -36,6 +36,7 @@ const shelterProfileSelect = {
             name: true,
             nif: true,
             verificationStatus: true,
+            rejectionReason: true,
         },
     },
 } as const satisfies Prisma.UserSelect;
