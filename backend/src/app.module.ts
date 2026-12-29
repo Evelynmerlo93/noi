@@ -7,16 +7,18 @@ import { HealthModule } from './health/health.module.js';
 import { FirebaseModule } from './firebase/firebase.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ShelterVerificationModule } from './admin/shelters/shelter-verification.module.js';
+import { CatsModule } from './cats/cats.module.js';
 
 @Module({
-  imports: [
-    PrismaModule,
-    HealthModule,
-    FirebaseModule,
-    AuthModule,
-    ShelterVerificationModule,
-  ],
-  controllers: [AppController],
-  providers: [AppService],
+    imports: [
+        PrismaModule,
+        HealthModule,
+        FirebaseModule,
+        AuthModule,
+        ShelterVerificationModule,
+        CatsModule,
+    ],
+    controllers: [AppController],
+    providers: [AppService],
 })
 export class AppModule {}

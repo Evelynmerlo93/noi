@@ -1,1 +1,91 @@
-<p>cat-list works!</p>
+<section class="catalogue-page" aria-labelledby="catalogue-title">
+    <header class="catalogue-header">
+        <h1 id="catalogue-title">
+            Encuentra a tu compañero ideal
+        </h1>
+
+        <p>
+            Descubre a los michis que están esperando una nueva oportunidad.
+        </p>
+    </header>
+
+    @if (loading()) {
+        <p class="catalogue-state" role="status">
+            Estamos buscando patitas...
+        </p>
+    } @else if (errorMessage()) {
+        <section class="catalogue-state">
+            <p role="alert">{{ errorMessage() }}</p>
+
+            <button type="button" class="retry-button" (click)="loadCats()">
+                Volver a intentar
+            </button>
+        </section>
+    } @else if (!cats().length) {
+        <section class="catalogue-state">
+            <h2>Por ahora no hay michis disponibles</h2>
+
+            <p>Vuelve pronto para conocer nuevas patitas.</p>
+        </section>
+    } @else {
+        <div class="catalogue-summary">
+            <p>
+                {{ cats().length }}
+                {{ cats().length === 1 ? 'michi disponible' : 'michis disponibles' }}
+            </p>
+
+            <p>Los que llevan más tiempo esperando aparecen primero.</p>
+        </div>
+
+        <div class="cat-grid">
+            @for (cat of cats(); track cat.id) {
+                <article class="cat-card">
+                    <img
+                        class="cat-photo"
+                        [src]="cat.photoUrl"
+                        [alt]="'Fotografía de ' + cat.name"
+                        loading="lazy"
+                    />
+
+                    <div class="cat-information">
+                        <h2>{{ cat.name }}</h2>
+
+                        <p class="cat-details">
+                            @if (cat.isBirthDateEstimated) {
+                                Aprox.
+                            }
+
+                            {{ getAge(cat.birthDate) }}
+                            · {{ sexLabels[cat.sex] }}
+                            · {{ sizeLabels[cat.size] }}
+                        </p>
+
+                        @if (cat.hasSpecialNeeds) {
+                            <p class="special-needs">
+                                Necesita cuidados especiales
+                            </p>
+                        }
+
+                        @if (cat.personality.length) {
+                            <ul class="personality-list" aria-label="Personalidad">
+                                @for (
+                                    personality of cat.personality;
+                                    track personality
+                                ) {
+                                    <li>
+                                        {{ personalityLabels[personality] }}
+                                    </li>
+                                }
+                            </ul>
+                        }
+
+                        <div class="shelter-information">
+                            <p>{{ cat.shelter.name }}</p>
+                            <p>{{ cat.shelter.locality }}</p>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>

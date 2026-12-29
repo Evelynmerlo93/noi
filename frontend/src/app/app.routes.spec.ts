@@ -9,6 +9,7 @@ import { HealthService } from './core/services/health';
 import { AuthService } from './core/services/auth';
 import { RegistrationService } from './core/services/registration';
 import { ShelterVerificationService } from './core/services/shelter-verification';
+import { CatCatalogueService } from './core/services/cat-catalogue';
 
 import {
     SessionService,
@@ -73,6 +74,12 @@ describe('Application routing', () => {
             providers: [
                 provideRouter(routes),
                 {
+                    provide: CatCatalogueService,
+                    useValue: {
+                        getAvailableCats: vi.fn().mockResolvedValue([]),
+                    },
+                },
+                {
                     provide: HealthService,
                     useValue: {
                         getReadiness: vi.fn(),
@@ -121,7 +128,7 @@ describe('Application routing', () => {
 
     it.each([
         ['/', 'API connection test'],
-        ['/adoptar', 'cat-list works!'],
+        ['/adoptar', 'Encuentra a tu compañero ideal'],
         ['/adoptar/1', 'cat-detail works!'],
         ['/auth', 'Crea tu cuenta'],
     ])('should navigate to %s', async (url, content) => {
@@ -151,7 +158,7 @@ describe('Application routing', () => {
     it.each([
         ['/protectora/dashboard', 'Panel de mi protectora'],
         ['/protectora/mis-gatos', 'shelter-cats works!'],
-        ['/protectora/publicar-gato', 'publish-cat works!'],
+        ['/protectora/publicar-gato', 'Publicar un gato'],
         ['/protectora/solicitudes', 'shelter-requests works!'],
         ['/protectora/mi-protectora', 'shelter-profile works!'],
     ])('should navigate to %s as an approved shelter', async (url, content) => {
@@ -316,7 +323,7 @@ describe('Application routing', () => {
         expect(router.url).toBe('/adoptar');
 
         expect(harness.routeNativeElement?.textContent)
-            .toContain('cat-list works!');
+            .toContain('Encuentra a tu compañero ideal');
     });
 
     it.each(['PENDING', 'REJECTED'] as const)(
