@@ -15,6 +15,8 @@ describe('ShelterDashboard', () => {
 
     const profile = signal<UserProfile | null>(null);
 
+    const refreshProfile = vi.fn();
+
     const shelterProfile: UserProfile = {
         id: 'user-123',
         firstName: 'Ana',
@@ -29,11 +31,13 @@ describe('ShelterDashboard', () => {
             name: 'Protectora NOI',
             nif: 'G12345678',
             verificationStatus: 'PENDING',
+            rejectionReason: null,
         },
     };
 
     beforeEach(async () => {
         profile.set(null);
+        refreshProfile.mockReset();
 
         await TestBed.configureTestingModule({
             imports: [ShelterDashboard],
@@ -43,6 +47,7 @@ describe('ShelterDashboard', () => {
                     provide: SessionService,
                     useValue: {
                         profile,
+                        refreshProfile,
                     },
                 },
             ],
@@ -123,5 +128,154 @@ describe('ShelterDashboard', () => {
         expect(
             fixture.nativeElement.querySelector('.publish-link'),
         ).toBeNull();
+    });
+
+    it('should display the rejection reason for a rejected shelter', () => {
+        profile.set({
+            ...shelterProfile,
+            shelter: {
+                ...shelterProfile.shelter!,
+                verificationStatus: 'REJECTED',
+                rejectionReason: 'Falta documentación acreditativa.',
+            },
+        });
+
+        fixture.detectChanges();
+
+        const reasonSection = fixture.nativeElement.querySelector(
+            '.rejection-reason',
+        );
+
+        expect(reasonSection).not.toBeNull();
+
+        expect(reasonSection.textContent)
+            .toContain('Falta documentación acreditativa.');
+
+        expect(
+            fixture.nativeElement.querySelector('.publish-link'),
+        ).toBeNull();
+    });
+
+    it('should not display a rejection reason for a pending shelter', () => {
+        profile.set(shelterProfile);
+
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector('.rejection-reason'),
+        ).toBeNull();
+    });
+
+    it('should not display an empty rejection reason', () => {
+        profile.set({
+            ...shelterProfile,
+            shelter: {
+                ...shelterProfile.shelter!,
+                verificationStatus: 'REJECTED',
+                rejectionReason: null,
+            },
+        });
+
+        fixture.detectChanges();
+
+        expect(
+            fixture.nativeElement.querySelector('.rejection-reason'),
+        ).toBeNull();
+    });
+
+    it('should refresh the shelter status without signing in again', async () => {
+        profile.set(shelterProfile);
+
+        const approvedProfile: UserProfile = {
+            ...shelterProfile,
+            shelter: {
+                ...shelterProfile.shelter!,
+                verificationStatus: 'APPROVED',
+            },
+        };
+
+        refreshProfile.mockImplementation(async () => {
+            profile.set(approvedProfile);
+
+            return approvedProfile;
+        });
+
+        fixture.detectChanges();
+
+        const refreshButton = fixture.nativeElement.querySelector(
+            '.refresh-button',
+        ) as HTMLButtonElement;
+
+        refreshButton.click();
+
+        await fixture.whenStable();
+
+        fixture.detectChanges();
+
+        expect(refreshProfile).toHaveBeenCalledTimes(1);
+
+        expect(component.shelter()?.verificationStatus)
+            .toBe('APPROVED');
+
+        expect(fixture.nativeElement.textContent)
+            .toContain('Protectora aprobada');
+
+        expect(
+            fixture.nativeElement.querySelector('.publish-link'),
+        ).not.toBeNull();
+    });
+
+    it('should display an error when refreshing the profile fails', async () => {
+        profile.set(shelterProfile);
+
+        refreshProfile.mockImplementation(async () => {
+            profile.set(null);
+
+            throw new Error('Request failed');
+        });
+
+        await component.refreshStatus();
+
+        fixture.detectChanges();
+
+        expect(component.errorMessage()).toContain(
+            'No hemos podido actualizar el estado',
+        );
+
+        expect(component.refreshing()).toBe(false);
+
+        const refreshButton = fixture.nativeElement.querySelector(
+            '.refresh-button',
+        ) as HTMLButtonElement;
+
+        expect(refreshButton.disabled).toBe(false);
+    });
+
+    it('should prevent multiple simultaneous refresh requests', async () => {
+        profile.set(shelterProfile);
+
+        refreshProfile.mockResolvedValue(shelterProfile);
+
+        const firstRequest = component.refreshStatus();
+
+        expect(component.refreshing()).toBe(true);
+
+        fixture.detectChanges();
+
+        const refreshButton = fixture.nativeElement.querySelector(
+            '.refresh-button',
+        ) as HTMLButtonElement;
+
+        expect(refreshButton.disabled).toBe(true);
+
+        const secondRequest = component.refreshStatus();
+
+        await Promise.all([
+            firstRequest,
+            secondRequest,
+        ]);
+
+        expect(refreshProfile).toHaveBeenCalledTimes(1);
+        expect(component.refreshing()).toBe(false);
     });
 });

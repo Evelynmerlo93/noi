@@ -122,6 +122,7 @@ model Shelter {
   latitude           Float?
   longitude          Float?
   verificationStatus VerificationStatus @default(PENDING)
+  rejectionReason    String?
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 

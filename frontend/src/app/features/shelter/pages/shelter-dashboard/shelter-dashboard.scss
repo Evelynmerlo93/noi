@@ -1,18 +1,18 @@
 :host {
     display: block;
-    padding: 24px 16px;
+    padding: 1.5rem 1rem;
 }
 
 .dashboard {
     display: grid;
-    gap: 24px;
-    max-width: 960px;
+    gap: 1.5rem;
+    max-width: 60rem;
     margin: 0 auto;
 }
 
 header {
     display: grid;
-    gap: 8px;
+    gap: 0.5rem;
 
     h1 {
         margin: 0;
@@ -28,10 +28,10 @@ header {
 
 .approval-status {
     display: grid;
-    gap: 16px;
-    padding: 24px;
+    gap: 1rem;
+    padding: 1.5rem;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius-lg);
 
     h2,
@@ -51,7 +51,7 @@ header {
 
 .status {
     width: fit-content;
-    padding: 8px 16px;
+    padding: 0.5rem 1rem;
     border-radius: var(--radius-full);
     font-size: 0.875rem;
     font-weight: 600;
@@ -75,8 +75,8 @@ header {
 .publish-link {
     display: grid;
     place-items: center;
-    min-height: 48px;
-    padding: 12px 24px;
+    min-height: 3rem;
+    padding: 0.75rem 1.5rem;
     border-radius: var(--radius-full);
     background: var(--color-primary);
     color: var(--color-surface);
@@ -89,22 +89,78 @@ header {
     }
 
     &:focus-visible {
-        outline: 2px solid var(--color-primary);
-        outline-offset: 3px;
+        outline: 0.125rem solid var(--color-primary);
+        outline-offset: 0.1875rem;
     }
 }
 
 // Tablet and desktop
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
     :host {
-        padding: 40px 24px;
+        padding: 2.5rem 1.5rem;
     }
 
     .approval-status {
-        padding: 32px;
+        padding: 2rem;
     }
 
     .publish-link {
         justify-self: start;
     }
+
+    .refresh-button {
+    min-height: 2.75rem;
+    margin-top: 1rem;
+    padding: 0.625rem 1.25rem;
+    border: 0.0625rem solid var(--color-primary);
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--color-primary);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+
+    &:hover:not(:disabled) {
+        background: var(--color-primary);
+        color: var(--color-surface);
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+}
+
+.refresh-error {
+    margin: 0 0 1rem;
+    padding: 1rem;
+    border-radius: var(--radius-sm);
+    background: #fceaea;
+    color: var(--color-error);
+}
+
+.rejection-reason {
+    padding: 1rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-background);
+
+    h3 {
+        margin: 0 0 0.5rem;
+        color: var(--color-primary);
+        font-size: 1rem;
+    }
+
+    p {
+        margin: 0;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.6;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .refresh-button {
+        transition: none;
+    }
+}
 }

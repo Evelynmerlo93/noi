@@ -8,10 +8,13 @@ import { routes } from './app.routes';
 import { HealthService } from './core/services/health';
 import { AuthService } from './core/services/auth';
 import { RegistrationService } from './core/services/registration';
+import { ShelterVerificationService } from './core/services/shelter-verification';
+
 import {
     SessionService,
     type SessionStatus,
 } from './core/services/session';
+
 import type {
     UserRole,
     UserProfile,
@@ -53,6 +56,7 @@ describe('Application routing', () => {
                     name: 'Protectora NOI',
                     nif: 'G12345678',
                     verificationStatus: verificationStatus(),
+                    rejectionReason: null,
                 }
                 : null,
         };
@@ -88,6 +92,13 @@ describe('Application routing', () => {
                     },
                 },
                 {
+                    provide: ShelterVerificationService,
+                    useValue: {
+                        getPending: vi.fn().mockResolvedValue([]),
+                        updateVerification: vi.fn(),
+                    },
+                },
+                {
                     provide: SessionService,
                     useValue: {
                         status,
@@ -95,6 +106,7 @@ describe('Application routing', () => {
                         isAuthenticated,
                         role,
                         profile,
+                        refreshProfile: vi.fn(),
                     },
                 },
             ],
@@ -154,8 +166,8 @@ describe('Application routing', () => {
     });
 
     it.each([
-        ['/admin/dashboard', 'admin-dashboard works!'],
-        ['/admin/verificaciones', 'shelter-verifications works!'],
+        ['/admin/dashboard', 'Panel de administración'],
+        ['/admin/verificaciones', 'Verificación de protectoras'],
         ['/admin/protectoras', 'shelter-management works!'],
     ])('should navigate to %s as an admin', async (url, content) => {
         authenticate('ADMIN');

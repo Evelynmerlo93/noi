@@ -17,6 +17,7 @@ export interface ShelterSummary {
     name: string;
     nif: string;
     verificationStatus: ShelterVerificationStatus;
+    rejectionReason?: string | null;
 }
 
 export interface UserProfile {
