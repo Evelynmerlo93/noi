@@ -2,14 +2,14 @@
 
 :host {
     display: block;
-    padding: 32px 16px;
+    padding: 2rem 1rem;
 }
 
 .registration-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    max-width: 640px;
+    gap: 1rem;
+    max-width: 40rem;
     margin: 0 auto;
 }
 
@@ -19,12 +19,11 @@
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 16px;
+    padding: 1rem;
 }
 
 .brand-logo {
-    display: block;
-    width: 110px;
+    width: 6.875rem;
     max-width: 100%;
     height: auto;
 }
@@ -39,26 +38,26 @@
 
 .registration {
     min-width: 0;
-    padding: 32px 24px;
+    padding: 2rem 1.5rem;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius-lg);
-    box-shadow: 0 8px 32px rgb(68 54 95 / 6%);
+    box-shadow: 0 0.5rem 2rem rgb(68 54 95 / 6%);
 }
 
 .auth-navigation {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px;
-    padding: 5px;
-    margin-bottom: 28px;
+    gap: 0.25rem;
+    padding: 0.3125rem;
+    margin-bottom: 1.75rem;
     background: var(--color-lavender);
     border-radius: var(--radius-full);
 
     button {
         min-width: 0;
-        min-height: 44px;
-        padding: 10px 12px;
+        min-height: 2.75rem;
+        padding: 0.625rem 0.75rem;
         background: transparent;
         color: var(--color-primary);
         font-size: 0.875rem;
@@ -75,26 +74,21 @@
 }
 
 .account-type-section {
-    margin-bottom: 28px;
-
-    &:empty {
-        display: none;
-    }
+    margin-bottom: 1.75rem;
 }
 
-// Tablet
-@media (min-width: 768px) {
+@media (min-width: 48rem) {
     :host {
-        padding: 48px 24px;
+        padding: 3rem 1.5rem;
     }
 
     .registration {
-        padding: 40px;
+        padding: 2.5rem;
     }
 
     .auth-navigation button {
         font-size: 1rem;
-        min-height: 48px;
+        min-height: 3rem;
     }
 
     form {
@@ -110,24 +104,22 @@
     }
 }
 
-// Desktop
-@media (min-width: 1024px) {
+@media (min-width: 64rem) {
     .registration-layout {
-        max-width: 1120px;
+        max-width: 70rem;
         grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-        gap: 24px;
-        align-items: stretch;
+        gap: 1.5rem;
     }
 
     .registration-brand {
-        padding: 48px 32px;
+        padding: 3rem 2rem;
         background: var(--color-primary);
         border-radius: var(--radius-lg);
-        gap: 24px;
+        gap: 1.5rem;
     }
 
     .brand-logo {
-        width: 200px;
+        width: 12.5rem;
     }
 
     .brand-heading {

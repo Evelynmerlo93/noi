@@ -25,10 +25,10 @@
     --font-body: 'DM Sans Variable', sans-serif;
 
     // Border radius
-    --radius-sm: 8px;
-    --radius-md: 16px;
-    --radius-lg: 24px;
-    --radius-full: 999px;
+    --radius-sm: 0.5rem;
+    --radius-md: 1rem;
+    --radius-lg: 1.5rem;
+    --radius-full: 62.4375rem;
 }
 
 // Global reset
@@ -44,7 +44,7 @@ body {
     background-color: var(--color-background);
     color: var(--color-text);
     font-family: var(--font-body);
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.5;
 }
 
@@ -82,8 +82,8 @@ a {
 }
 
 :focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 3px;
+    outline: 0.125rem solid var(--color-primary);
+    outline-offset: 0.1875rem;
 }
 
 ::selection {
