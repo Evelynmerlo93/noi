@@ -1,6 +1,7 @@
 import {
     ChangeDetectionStrategy,
     Component,
+    computed,
     inject,
     OnInit,
     signal,
@@ -13,6 +14,7 @@ import type {
 } from '../../../../core/models/cat-catalogue';
 
 import type {
+    ActivityLevel,
     CatSex,
     CatSize,
     Personality,
@@ -33,6 +35,17 @@ export class CatList implements OnInit {
     readonly cats = signal<CatalogueCat[]>([]);
     readonly loading = signal(false);
     readonly errorMessage = signal('');
+
+    // Filters
+
+    readonly searchText = signal('');
+    readonly sexFilter = signal('');
+    readonly sizeFilter = signal('');
+    readonly ageFilter = signal('');
+    readonly personalityFilter = signal('');
+    readonly activityFilter = signal('');
+
+    // Labels and options
 
     readonly sexLabels: Record<CatSex, string> = {
         MALE: 'Macho',
@@ -56,6 +69,93 @@ export class CatList implements OnInit {
         CURIOUS: 'Curioso',
         ACTIVE: 'Activo',
     };
+
+    readonly activityLabels: Record<ActivityLevel, string> = {
+        LOW: 'Bajo',
+        MEDIUM: 'Medio',
+        HIGH: 'Alto',
+    };
+
+    readonly sexOptions: CatSex[] = [
+        'MALE',
+        'FEMALE',
+        'UNKNOWN',
+    ];
+
+    readonly sizeOptions: CatSize[] = [
+        'SMALL',
+        'MEDIUM',
+        'LARGE',
+    ];
+
+    readonly personalityOptions =
+        Object.keys(this.personalityLabels) as Personality[];
+
+    readonly activityOptions: ActivityLevel[] = [
+        'LOW',
+        'MEDIUM',
+        'HIGH',
+    ];
+
+    readonly ageOptions = [
+        { value: 'KITTEN', label: 'Menos de 1 año' },
+        { value: 'ADULT', label: 'De 1 a 6 años' },
+        { value: 'SENIOR', label: '7 años o más' },
+    ];
+
+    // Derived state
+
+    readonly hasActiveFilters = computed(() =>
+        Boolean(
+            this.searchText().trim() ||
+            this.sexFilter() ||
+            this.sizeFilter() ||
+            this.ageFilter() ||
+            this.personalityFilter() ||
+            this.activityFilter()
+        ),
+    );
+
+    readonly filteredCats = computed(() => {
+        const search = this.normalizeText(this.searchText());
+        const sex = this.sexFilter();
+        const size = this.sizeFilter();
+        const age = this.ageFilter();
+        const personality = this.personalityFilter();
+        const activity = this.activityFilter();
+
+        return this.cats().filter(cat => {
+            const matchesSearch =
+                !search ||
+                this.normalizeText(cat.name).includes(search) ||
+                this.normalizeText(cat.shelter.locality).includes(search);
+
+            const matchesSex =
+                !sex || cat.sex === sex;
+
+            const matchesSize =
+                !size || cat.size === size;
+
+            const matchesAge =
+                !age || this.matchesAgeFilter(cat.birthDate, age);
+
+            const matchesPersonality =
+                !personality ||
+                cat.personality.some(trait => trait === personality);
+
+            const matchesActivity =
+                !activity || cat.activityLevel === activity;
+
+            return (
+                matchesSearch &&
+                matchesSex &&
+                matchesSize &&
+                matchesAge &&
+                matchesPersonality &&
+                matchesActivity
+            );
+        });
+    });
 
     ngOnInit(): void {
         void this.loadCats();
@@ -83,24 +183,20 @@ export class CatList implements OnInit {
         }
     }
 
+    clearFilters(): void {
+        this.searchText.set('');
+        this.sexFilter.set('');
+        this.sizeFilter.set('');
+        this.ageFilter.set('');
+        this.personalityFilter.set('');
+        this.activityFilter.set('');
+    }
+
     getAge(birthDate: string): string {
-        const birth = new Date(birthDate);
-        const today = new Date();
+        const months = this.getAgeInMonths(birthDate);
 
-        if (
-            Number.isNaN(birth.getTime()) ||
-            birth > today
-        ) {
+        if (months === null) {
             return 'Edad desconocida';
-        }
-
-        let months =
-            (today.getUTCFullYear() - birth.getUTCFullYear()) * 12 +
-            today.getUTCMonth() -
-            birth.getUTCMonth();
-
-        if (today.getUTCDate() < birth.getUTCDate()) {
-            months--;
         }
 
         if (months < 1) {
@@ -118,5 +214,61 @@ export class CatList implements OnInit {
         return years === 1
             ? '1 año'
             : `${years} años`;
+    }
+
+    private getAgeInMonths(birthDate: string): number | null {
+        const birth = new Date(birthDate);
+        const today = new Date();
+
+        if (
+            Number.isNaN(birth.getTime()) ||
+            birth > today
+        ) {
+            return null;
+        }
+
+        let months =
+            (today.getUTCFullYear() - birth.getUTCFullYear()) * 12 +
+            today.getUTCMonth() -
+            birth.getUTCMonth();
+
+        if (today.getUTCDate() < birth.getUTCDate()) {
+            months--;
+        }
+
+        return months;
+    }
+
+    private matchesAgeFilter(
+        birthDate: string,
+        filter: string,
+    ): boolean {
+        const months = this.getAgeInMonths(birthDate);
+
+        if (months === null) {
+            return false;
+        }
+
+        switch (filter) {
+            case 'KITTEN':
+                return months < 12;
+
+            case 'ADULT':
+                return months >= 12 && months < 84;
+
+            case 'SENIOR':
+                return months >= 84;
+
+            default:
+                return false;
+        }
+    }
+
+    private normalizeText(value: string): string {
+        return value
+            .trim()
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '');
     }
 }
