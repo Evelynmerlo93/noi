@@ -1,1 +1,494 @@
-<p>publish-cat works!</p>
+<main class="publication-page">
+    <header class="page-header">
+        <h1>Publicar un gato</h1>
+        <p>Ayúdalo a encontrar su próxima familia.</p>
+    </header>
+
+    @if (result(); as publishedCat) {
+        <section class="publication-success" aria-live="polite">
+            <img
+                [src]="publishedCat.photoUrl"
+                [alt]="publishedCat.name"
+                class="success-photo"
+            />
+
+            <h2>¡Una nueva patita en NOI!</h2>
+
+            <p>
+                Has publicado correctamente a {{ publishedCat.name }}.
+            </p>
+        </section>
+    } @else {
+        <form
+            class="publication-form"
+            (submit)="onSubmit($event)"
+            novalidate
+        >
+            <div
+                class="form-sections"
+                [attr.inert]="publicationForm().submitting() ? '' : null"
+            >
+                <section class="form-section">
+                    <h2>Fotografía</h2>
+
+                    <div class="photo-upload">
+                        @if (photoPreview(); as preview) {
+                            <img
+                                class="photo-preview"
+                                [src]="preview"
+                                alt="Vista previa del gato"
+                            />
+                        }
+
+                        <div class="photo-controls">
+                            <p id="photo-label" class="field-label">
+                                Fotografía del gato *
+                            </p>
+
+                            <input
+                                #photoInput
+                                id="cat-photo"
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                aria-labelledby="photo-label"
+                                aria-describedby="photo-hint photo-error"
+                                [attr.aria-invalid]="photoError() ? 'true' : null"
+                                (change)="onPhotoChange($event)"
+                            />
+
+                            <p id="photo-hint" class="field-hint">
+                                JPG, PNG o WebP. Máximo 5 MB.
+                            </p>
+
+                            @if (selectedPhoto()) {
+                                <button
+                                    type="button"
+                                    class="remove-photo-button"
+                                    (click)="removePhoto(photoInput)"
+                                >
+                                    Eliminar fotografía
+                                </button>
+                            }
+
+                            <p id="photo-error" class="form-error">
+                                {{ photoError() }}
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2>Datos básicos</h2>
+
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <p id="name-label" class="field-label">
+                                Nombre *
+                            </p>
+
+                            <input
+                                type="text"
+                                [formField]="publicationForm.name"
+                                aria-labelledby="name-label"
+                                autocomplete="off"
+                                placeholder="Ej. Luna"
+                            />
+
+                            @if (publicationForm.name().touched()) {
+                                @for (
+                                    error of publicationForm.name().errors();
+                                    track $index
+                                ) {
+                                    <p class="form-error">
+                                        {{ error.message }}
+                                    </p>
+                                }
+                            }
+                        </div>
+
+                        <div class="form-field">
+                            <p id="birth-date-label" class="field-label">
+                                Fecha de nacimiento *
+                            </p>
+
+                            <input
+                                type="date"
+                                [formField]="publicationForm.birthDate"
+                                [max]="today"
+                                aria-labelledby="birth-date-label"
+                            />
+
+                            @if (publicationForm.birthDate().touched()) {
+                                @for (
+                                    error of publicationForm.birthDate().errors();
+                                    track $index
+                                ) {
+                                    <p class="form-error">
+                                        {{ error.message }}
+                                    </p>
+                                }
+                            }
+
+                            <div class="checkbox-field">
+                                <input
+                                    type="checkbox"
+                                    [formField]="publicationForm.isBirthDateEstimated"
+                                    aria-labelledby="estimated-date-label"
+                                />
+
+                                <p id="estimated-date-label">
+                                    Fecha de nacimiento aproximada
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="form-field">
+                            <p id="sex-label" class="field-label">
+                                Sexo *
+                            </p>
+
+                            <select
+                                [formField]="publicationForm.sex"
+                                aria-labelledby="sex-label"
+                            >
+                                @for (option of sexOptions; track option.value) {
+                                    <option [value]="option.value">
+                                        {{ option.label }}
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <p id="size-label" class="field-label">
+                                Tamaño *
+                            </p>
+
+                            <select
+                                [formField]="publicationForm.size"
+                                aria-labelledby="size-label"
+                            >
+                                <option value="">
+                                    Selecciona un tamaño
+                                </option>
+
+                                @for (option of sizeOptions; track option.value) {
+                                    <option [value]="option.value">
+                                        {{ option.label }}
+                                    </option>
+                                }
+                            </select>
+
+                            @if (publicationForm.size().touched()) {
+                                @for (
+                                    error of publicationForm.size().errors();
+                                    track $index
+                                ) {
+                                    <p class="form-error">
+                                        {{ error.message }}
+                                    </p>
+                                }
+                            }
+                        </div>
+
+                        <div class="form-field">
+                            <p id="weight-label" class="field-label">
+                                Peso en kg (opcional)
+                            </p>
+
+                            <input
+                                type="text"
+                                inputmode="decimal"
+                                [formField]="publicationForm.weight"
+                                aria-labelledby="weight-label"
+                                placeholder="Ej. 4,5"
+                            />
+
+                            @if (publicationForm.weight().touched()) {
+                                @for (
+                                    error of publicationForm.weight().errors();
+                                    track $index
+                                ) {
+                                    <p class="form-error">
+                                        {{ error.message }}
+                                    </p>
+                                }
+                            }
+                        </div>
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2>Historia y personalidad</h2>
+
+                    <div class="form-field">
+                        <p id="story-label" class="field-label">
+                            Su historia *
+                        </p>
+
+                        <textarea
+                            [formField]="publicationForm.story"
+                            aria-labelledby="story-label"
+                            rows="6"
+                            placeholder="Cuéntanos cómo es, de dónde viene y qué necesita para ser feliz."
+                        ></textarea>
+
+                        <p class="character-count">
+                            {{ model().story.length }} / 2000
+                        </p>
+
+                        @if (publicationForm.story().touched()) {
+                            @for (
+                                error of publicationForm.story().errors();
+                                track $index
+                            ) {
+                                <p class="form-error">
+                                    {{ error.message }}
+                                </p>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <p id="personality-label" class="field-label">
+                            Rasgos de personalidad (opcional)
+                        </p>
+
+                        <p class="field-hint">
+                            Puedes seleccionar varias opciones.
+                        </p>
+
+                        <div
+                            class="personality-options"
+                            role="group"
+                            aria-labelledby="personality-label"
+                        >
+                            @for (
+                                option of personalityOptions;
+                                track option.value
+                            ) {
+                                <button
+                                    type="button"
+                                    class="personality-option"
+                                    [class.selected]="model().personality.includes(option.value)"
+                                    [attr.aria-pressed]="model().personality.includes(option.value)"
+                                    (click)="togglePersonality(option.value)"
+                                >
+                                    {{ option.label }}
+                                </button>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <p id="activity-label" class="field-label">
+                            Nivel de actividad *
+                        </p>
+
+                        <select
+                            [formField]="publicationForm.activityLevel"
+                            aria-labelledby="activity-label"
+                        >
+                            <option value="">
+                                Selecciona un nivel
+                            </option>
+
+                            @for (option of activityOptions; track option.value) {
+                                <option [value]="option.value">
+                                    {{ option.label }}
+                                </option>
+                            }
+                        </select>
+
+                        @if (publicationForm.activityLevel().touched()) {
+                            @for (
+                                error of publicationForm.activityLevel().errors();
+                                track $index
+                            ) {
+                                <p class="form-error">
+                                    {{ error.message }}
+                                </p>
+                            }
+                        }
+                    </div>
+
+                    <div class="form-field">
+                        <p id="personality-notes-label" class="field-label">
+                            Observaciones sobre su personalidad (opcional)
+                        </p>
+
+                        <textarea
+                            [formField]="publicationForm.personalityNotes"
+                            aria-labelledby="personality-notes-label"
+                            rows="3"
+                        ></textarea>
+
+                        @if (publicationForm.personalityNotes().touched()) {
+                            @for (
+                                error of publicationForm.personalityNotes().errors();
+                                track $index
+                            ) {
+                                <p class="form-error">
+                                    {{ error.message }}
+                                </p>
+                            }
+                        }
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2>Salud y cuidados</h2>
+
+                    <div class="form-grid">
+                        @for (field of healthFields; track field.key) {
+                            <div class="form-field">
+                                <p
+                                    [id]="field.key + '-label'"
+                                    class="field-label"
+                                >
+                                    {{ field.label }}
+                                </p>
+
+                                <select
+                                    [formField]="publicationForm[field.key]"
+                                    [attr.aria-labelledby]="field.key + '-label'"
+                                >
+                                    @for (
+                                        option of answerOptions;
+                                        track option.value
+                                    ) {
+                                        <option [value]="option.value">
+                                            {{ option.label }}
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                    </div>
+
+                    <div class="checkbox-field">
+                        <input
+                            type="checkbox"
+                            [formField]="publicationForm.hasSpecialNeeds"
+                            aria-labelledby="special-needs-label"
+                        />
+
+                        <p id="special-needs-label">
+                            Tiene necesidades especiales
+                        </p>
+                    </div>
+
+                    <div class="form-field">
+                        <p id="health-notes-label" class="field-label">
+                            Observaciones de salud (opcional)
+                        </p>
+
+                        <textarea
+                            [formField]="publicationForm.healthNotes"
+                            aria-labelledby="health-notes-label"
+                            rows="4"
+                            placeholder="Tratamientos, cuidados especiales u otra información relevante."
+                        ></textarea>
+
+                        @if (publicationForm.healthNotes().touched()) {
+                            @for (
+                                error of publicationForm.healthNotes().errors();
+                                track $index
+                            ) {
+                                <p class="form-error">
+                                    {{ error.message }}
+                                </p>
+                            }
+                        }
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2>Compatibilidad</h2>
+
+                    <div class="form-grid">
+                        @for (
+                            field of compatibilityFields;
+                            track field.key
+                        ) {
+                            <div class="form-field">
+                                <p
+                                    [id]="field.key + '-label'"
+                                    class="field-label"
+                                >
+                                    {{ field.label }}
+                                </p>
+
+                                <select
+                                    [formField]="publicationForm[field.key]"
+                                    [attr.aria-labelledby]="field.key + '-label'"
+                                >
+                                    @for (
+                                        option of answerOptions;
+                                        track option.value
+                                    ) {
+                                        <option [value]="option.value">
+                                            {{ option.label }}
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+                        }
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <h2>Acogida</h2>
+
+                    <div class="form-field">
+                        <p id="intake-date-label" class="field-label">
+                            Fecha de ingreso en la protectora *
+                        </p>
+
+                        <input
+                            type="date"
+                            [formField]="publicationForm.intakeDate"
+                            [max]="today"
+                            aria-labelledby="intake-date-label"
+                        />
+
+                        @if (publicationForm.intakeDate().touched()) {
+                            @for (
+                                error of publicationForm.intakeDate().errors();
+                                track $index
+                            ) {
+                                <p class="form-error">
+                                    {{ error.message }}
+                                </p>
+                            }
+                        }
+                    </div>
+                </section>
+            </div>
+
+            <div class="form-actions">
+                <p class="field-hint">
+                    * Campos obligatorios.
+                </p>
+
+                @if (errorMessage()) {
+                    <p class="form-error submission-error" role="alert">
+                        {{ errorMessage() }}
+                    </p>
+                }
+
+                <button
+                    type="submit"
+                    class="publish-button"
+                    [disabled]="publicationForm().submitting()"
+                >
+                    @if (publicationForm().submitting()) {
+                        Publicando...
+                    } @else {
+                        Publicar gato
+                    }
+                </button>
+            </div>
+        </form>
+    }
+</main>
