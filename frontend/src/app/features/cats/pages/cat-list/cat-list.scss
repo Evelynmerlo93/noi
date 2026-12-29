@@ -23,6 +23,75 @@
     }
 }
 
+// Catalogue filters
+
+.catalogue-filters {
+    display: grid;
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    border: 0.0625rem solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+
+    h2 {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.filter-field {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+
+    span {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--color-primary);
+    }
+
+    input,
+    select {
+        width: 100%;
+        min-width: 0;
+        min-height: 2.75rem;
+        padding: 0.625rem 0.875rem;
+        border: 0.0625rem solid var(--color-border);
+        border-radius: var(--radius-sm);
+        background-color: var(--color-background);
+        color: var(--color-text);
+        font-size: 0.875rem;
+
+        &:focus {
+            border-color: var(--color-primary);
+        }
+    }
+}
+
+.clear-filters {
+    justify-self: stretch;
+    padding: 0.625rem 1rem;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--color-lavender);
+    color: var(--color-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+
+    &:hover {
+        background-color: var(--color-secondary);
+    }
+}
+
+// Catalogue summary
+
 .catalogue-summary {
     display: flex;
     flex-wrap: wrap;
@@ -36,6 +105,8 @@
         font-size: 0.875rem;
     }
 }
+
+// Cat cards
 
 .cat-grid {
     display: grid;
@@ -128,6 +199,8 @@
     }
 }
 
+// Catalogue states
+
 .catalogue-state {
     display: grid;
     justify-items: center;
@@ -153,8 +226,30 @@
     font-weight: 600;
 }
 
+// Responsive
+
+@media (min-width: 36rem) {
+    .catalogue-filters {
+        padding: 1.5rem;
+    }
+
+    .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .clear-filters {
+        justify-self: end;
+    }
+}
+
 @media (min-width: 48rem) {
     .catalogue-page {
         padding: 3rem 2rem 4rem;
+    }
+}
+
+@media (min-width: 64rem) {
+    .filter-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
 }

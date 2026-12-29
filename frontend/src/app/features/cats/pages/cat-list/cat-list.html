@@ -28,64 +28,214 @@
             <p>Vuelve pronto para conocer nuevas patitas.</p>
         </section>
     } @else {
+        <section
+            class="catalogue-filters"
+            aria-labelledby="filters-title"
+        >
+            <h2 id="filters-title">Encuentra a tu michi</h2>
+
+            <label class="filter-field">
+                <span>Buscar por nombre o localidad</span>
+
+                <input
+                    #searchInput
+                    type="search"
+                    placeholder="Ej. Mimi, Badalona..."
+                    [value]="searchText()"
+                    (input)="searchText.set(searchInput.value)"
+                />
+            </label>
+
+            <div class="filter-grid">
+                <label class="filter-field">
+                    <span>Sexo</span>
+
+                    <select
+                        #sexSelect
+                        [value]="sexFilter()"
+                        (change)="sexFilter.set(sexSelect.value)"
+                    >
+                        <option value="">Todos</option>
+
+                        @for (sex of sexOptions; track sex) {
+                            <option [value]="sex">
+                                {{ sexLabels[sex] }}
+                            </option>
+                        }
+                    </select>
+                </label>
+
+                <label class="filter-field">
+                    <span>Edad</span>
+
+                    <select
+                        #ageSelect
+                        [value]="ageFilter()"
+                        (change)="ageFilter.set(ageSelect.value)"
+                    >
+                        <option value="">Todas</option>
+
+                        @for (age of ageOptions; track age.value) {
+                            <option [value]="age.value">
+                                {{ age.label }}
+                            </option>
+                        }
+                    </select>
+                </label>
+
+                <label class="filter-field">
+                    <span>Tamaño</span>
+
+                    <select
+                        #sizeSelect
+                        [value]="sizeFilter()"
+                        (change)="sizeFilter.set(sizeSelect.value)"
+                    >
+                        <option value="">Todos</option>
+
+                        @for (size of sizeOptions; track size) {
+                            <option [value]="size">
+                                {{ sizeLabels[size] }}
+                            </option>
+                        }
+                    </select>
+                </label>
+
+                <label class="filter-field">
+                    <span>Personalidad</span>
+
+                    <select
+                        #personalitySelect
+                        [value]="personalityFilter()"
+                        (change)="personalityFilter.set(personalitySelect.value)"
+                    >
+                        <option value="">Todas</option>
+
+                        @for (
+                            personality of personalityOptions;
+                            track personality
+                        ) {
+                            <option [value]="personality">
+                                {{ personalityLabels[personality] }}
+                            </option>
+                        }
+                    </select>
+                </label>
+
+                <label class="filter-field">
+                    <span>Nivel de actividad</span>
+
+                    <select
+                        #activitySelect
+                        [value]="activityFilter()"
+                        (change)="activityFilter.set(activitySelect.value)"
+                    >
+                        <option value="">Todos</option>
+
+                        @for (activity of activityOptions; track activity) {
+                            <option [value]="activity">
+                                {{ activityLabels[activity] }}
+                            </option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            @if (hasActiveFilters()) {
+                <button
+                    type="button"
+                    class="clear-filters"
+                    (click)="clearFilters()"
+                >
+                    Limpiar filtros
+                </button>
+            }
+        </section>
+
         <div class="catalogue-summary">
-            <p>
-                {{ cats().length }}
-                {{ cats().length === 1 ? 'michi disponible' : 'michis disponibles' }}
+            <p role="status">
+                {{ filteredCats().length }}
+                {{ filteredCats().length === 1
+                    ? 'michi disponible'
+                    : 'michis disponibles' }}
             </p>
 
-            <p>Los que llevan más tiempo esperando aparecen primero.</p>
+            <p>
+                Los que llevan más tiempo esperando aparecen primero.
+            </p>
         </div>
 
-        <div class="cat-grid">
-            @for (cat of cats(); track cat.id) {
-                <article class="cat-card">
-                    <img
-                        class="cat-photo"
-                        [src]="cat.photoUrl"
-                        [alt]="'Fotografía de ' + cat.name"
-                        loading="lazy"
-                    />
+        @if (!filteredCats().length) {
+            <section class="catalogue-state">
+                <h2>No encontramos michis con estos filtros</h2>
 
-                    <div class="cat-information">
-                        <h2>{{ cat.name }}</h2>
+                <p>
+                    Prueba otras opciones. Tu próximo compañero
+                    podría estar esperando por ti.
+                </p>
 
-                        <p class="cat-details">
-                            @if (cat.isBirthDateEstimated) {
-                                Aprox.
+                <button
+                    type="button"
+                    class="retry-button"
+                    (click)="clearFilters()"
+                >
+                    Restablecer filtros
+                </button>
+            </section>
+        } @else {
+            <div class="cat-grid">
+                @for (cat of filteredCats(); track cat.id) {
+                    <article class="cat-card">
+                        <img
+                            class="cat-photo"
+                            [src]="cat.photoUrl"
+                            [alt]="'Fotografía de ' + cat.name"
+                            loading="lazy"
+                        />
+
+                        <div class="cat-information">
+                            <h2>{{ cat.name }}</h2>
+
+                            <p class="cat-details">
+                                @if (cat.isBirthDateEstimated) {
+                                    Aprox.
+                                }
+
+                                {{ getAge(cat.birthDate) }}
+                                · {{ sexLabels[cat.sex] }}
+                                · {{ sizeLabels[cat.size] }}
+                            </p>
+
+                            @if (cat.hasSpecialNeeds) {
+                                <p class="special-needs">
+                                    Necesita cuidados especiales
+                                </p>
                             }
 
-                            {{ getAge(cat.birthDate) }}
-                            · {{ sexLabels[cat.sex] }}
-                            · {{ sizeLabels[cat.size] }}
-                        </p>
+                            @if (cat.personality.length) {
+                                <ul
+                                    class="personality-list"
+                                    aria-label="Personalidad"
+                                >
+                                    @for (
+                                        personality of cat.personality;
+                                        track personality
+                                    ) {
+                                        <li>
+                                            {{ personalityLabels[personality] }}
+                                        </li>
+                                    }
+                                </ul>
+                            }
 
-                        @if (cat.hasSpecialNeeds) {
-                            <p class="special-needs">
-                                Necesita cuidados especiales
-                            </p>
-                        }
-
-                        @if (cat.personality.length) {
-                            <ul class="personality-list" aria-label="Personalidad">
-                                @for (
-                                    personality of cat.personality;
-                                    track personality
-                                ) {
-                                    <li>
-                                        {{ personalityLabels[personality] }}
-                                    </li>
-                                }
-                            </ul>
-                        }
-
-                        <div class="shelter-information">
-                            <p>{{ cat.shelter.name }}</p>
-                            <p>{{ cat.shelter.locality }}</p>
+                            <div class="shelter-information">
+                                <p>{{ cat.shelter.name }}</p>
+                                <p>{{ cat.shelter.locality }}</p>
+                            </div>
                         </div>
-                    </div>
-                </article>
-            }
-        </div>
+                    </article>
+                }
+            </div>
+        }
     }
 </section>
