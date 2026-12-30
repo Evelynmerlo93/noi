@@ -212,6 +212,8 @@ describe('Application (e2e)', () => {
             email: 'adopter@example.com',
             locality: 'Barcelona',
             role: 'ADOPTER',
+            termsAcceptedAt: expect.any(Date),
+            termsVersion: '1.0',
           },
         }),
       );
@@ -247,8 +249,11 @@ describe('Application (e2e)', () => {
       { firstName: undefined },
       { acceptTerms: false },
       { role: 'ADMIN' },
+      { firebaseUid: 'another-user' },
       { email: 'another@example.com' },
       { password: 'unexpected-password' },
+      { termsAcceptedAt: '2020-01-01T00:00:00.000Z' },
+      { termsVersion: '0.1' },
     ])(
       'should reject invalid registration data: %j',
       async (invalidData) => {
@@ -506,6 +511,8 @@ describe('Application (e2e)', () => {
               firebaseUid: 'firebase-shelter-456',
               email: 'shelter@example.com',
               role: 'SHELTER',
+              termsAcceptedAt: expect.any(Date),
+              termsVersion: '1.0',
               shelter: {
                 create: expect.objectContaining({
                   name: validData.shelterName,
@@ -563,6 +570,8 @@ describe('Application (e2e)', () => {
       { role: 'ADMIN' },
       { verificationStatus: 'APPROVED' },
       { firebaseUid: 'another-user' },
+      { termsAcceptedAt: '2020-01-01T00:00:00.000Z' },
+      { termsVersion: '0.1' },
     ])(
       'should reject invalid registration data: %j',
       async (invalidData) => {

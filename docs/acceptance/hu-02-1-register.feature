@@ -1,4 +1,4 @@
-@HU02_1
+﻿@HU02_1
 Feature: Adopter registration and email verification
   As a visitor
   I want to register as an adopter
@@ -72,6 +72,8 @@ Feature: Adopter registration and email verification
       | firebaseUid |
       | email       |
       | password    |
+      | termsAcceptedAt |
+      | termsVersion    |
 
   @S07 @automated_mapping
   Scenario: Reject an unauthenticated registration request
@@ -138,7 +140,81 @@ Feature: Adopter registration and email verification
     When I follow the verification link and complete the confirmation
     Then Firebase confirms that my email has been verified
 
+
+  @S15 @automated_mapping
+  Scenario: Normalize the email before validation and registration
+    Given I enter a valid email with uppercase letters or surrounding spaces
+    When I leave the email field or submit the registration form
+    Then the email is trimmed and converted to lowercase
+    And the normalized email is used for registration
+
+  @S16 @automated_mapping
+  Scenario: Reject an invalid normalized email
+    Given I enter an email that remains invalid after normalization
+    When I submit the registration form
+    Then the form is invalid
+    And no registration request is submitted
+
+  @S17 @automated_mapping
+  Scenario: Associate validation errors with accessible form fields
+    Given I enter invalid registration information
+    When the invalid field is touched
+    Then the field is associated with its validation error
+    And its invalid state is communicated through aria-invalid
+    And aria-describedby references the corresponding error
+
+  @S18 @automated_mapping
+  Scenario: Preserve the password hint when displaying an error
+    Given I enter a password shorter than the minimum length
+    When the password field displays a validation error
+    Then its accessible description references both the password hint and the error
+
+  @S19 @automated_mapping
+  Scenario: Remove accessibility error references after correction
+    Given my email field displays a validation error
+    When I correct the email
+    Then its invalid state is cleared
+    And the obsolete error reference is removed
+
+  @S20 @automated_mapping
+  Scenario: Consult legal documents before accepting the terms
+    Given I access the adopter registration form
+    Then links to the terms and conditions and privacy policy are displayed
+    And both links appear before the acceptance checkbox
+    And both links open in a separate tab with noopener and noreferrer
+    And the acceptance checkbox is not selected by default
+
+  @S21 @automated_mapping
+  Scenario Outline: Access legal documents without a verified session
+    Given I am <session_state>
+    When I navigate directly to <document>
+    Then the requested legal document is displayed
+    And I am not redirected to authentication
+    Examples:
+      | session_state                  | document                |
+      | an anonymous visitor           | /terminos-y-condiciones |
+      | an anonymous visitor           | /politica-de-privacidad |
+      | an adopter with unverified email | /terminos-y-condiciones |
+      | an adopter with unverified email | /politica-de-privacidad |
+
+  @S22 @automated_mapping @manual
+  Scenario: Record acceptance of terms on the server
+    Given I submit valid adopter registration information
+    And I accept the terms and conditions
+    When the server creates my profile
+    Then the server records the acceptance timestamp
+    And the server records terms version "1.0"
+    And both values are persisted in the user record
+
+  @S23 @automated_mapping
+  Scenario: Preserve the original acceptance on registration retry
+    Given my adopter profile already contains a terms acceptance timestamp and version
+    When I retry registration with the same identity
+    Then the existing profile is returned
+    And the original terms acceptance timestamp and version remain unchanged
+
   # Tags describe evidence, not execution by a Gherkin runner:
   # @automated_mapping = mapped to existing Vitest/API/integration tests.
-  # @manual = demonstrated manually on 23 December 2026.
+  # @manual = demonstrated in the local development environment.
+  # S22 persistence was verified in Supabase on 30 December 2026 (UTC).
   # Login, route authorization and automatic refresh of emailVerified are separate scope.

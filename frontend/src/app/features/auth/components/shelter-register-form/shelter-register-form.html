@@ -154,34 +154,60 @@
             </section>
         }
 
+        @let showTermsErrors =
+            registerForm.acceptTerms().touched() &&
+            registerForm.acceptTerms().invalid();
+
+        <p class="legal-links">
+            Antes de registrarte, consulta nuestros
+            <a
+                href="/terminos-y-condiciones"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                términos y condiciones
+            </a>
+            y la
+            <a
+                href="/politica-de-privacidad"
+                target="_blank"
+                rel="noopener noreferrer"
+            >
+                política de privacidad
+            </a>.
+            Los documentos se abren en una nueva pestaña.
+        </p>
+
         <div class="terms">
             <input
                 id="shelter-terms"
                 type="checkbox"
                 [formField]="registerForm.acceptTerms"
                 aria-labelledby="shelter-terms-label"
+                [attr.aria-invalid]="showTermsErrors"
                 [attr.aria-describedby]="
-                    registerForm.acceptTerms().touched() &&
-                    registerForm.acceptTerms().invalid()
+                    showTermsErrors
                         ? 'shelter-terms-errors'
                         : null
                 "
             />
 
             <p id="shelter-terms-label">
-                Acepto los términos y condiciones.
+                <label for="shelter-terms">
+                    Acepto los términos y condiciones.
+                </label>
             </p>
         </div>
 
-        @if (
-            registerForm.acceptTerms().touched() &&
-            registerForm.acceptTerms().invalid()
-        ) {
+        @if (showTermsErrors) {
             <ul
                 id="shelter-terms-errors"
                 class="form-error field-errors"
             >
-                @for (error of registerForm.acceptTerms().errors(); track error) {
+                @for (
+                    error of registerForm.acceptTerms().errors();
+                    track error
+                ) {
                     <li>{{ error.message }}</li>
                 }
             </ul>

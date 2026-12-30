@@ -77,6 +77,53 @@ Feature: Shelter registration
     When I access the cat publication route
     Then access is granted
 
+
+  @S11 @automated_mapping
+  Scenario: Consult legal documents before accepting the terms
+    Given I access the shelter registration form
+    Then links to the terms and conditions and privacy policy are displayed
+    And both links appear before the acceptance checkbox
+    And both links open in a separate tab with noopener and noreferrer
+    And the acceptance checkbox is not selected by default
+
+  @S12 @automated_mapping
+  Scenario: Reject registration without acceptance of terms
+    Given I enter otherwise valid shelter registration information
+    And I do not accept the terms and conditions
+    When I submit the registration form
+    Then the form is invalid
+    And no registration request is submitted
+
+  @S13 @automated_mapping
+  Scenario Outline: Reject forbidden registration API properties
+    Given I have a valid Firebase ID token
+    When I submit valid shelter registration data with an additional <property> property
+    Then the API responds with HTTP 400
+    And no profile is created by that request
+    Examples:
+      | property           |
+      | role               |
+      | firebaseUid        |
+      | verificationStatus |
+      | termsAcceptedAt    |
+      | termsVersion       |
+
+  @S14 @automated_mapping
+  Scenario: Record acceptance of terms on the server
+    Given I submit valid shelter registration information
+    And I accept the terms and conditions
+    When the server creates the representative profile and shelter
+    Then the server assigns the role SHELTER
+    And the server records the acceptance timestamp
+    And the server records terms version "1.0"
+
+  @S15 @automated_mapping
+  Scenario: Preserve the original acceptance on registration retry
+    Given my shelter representative profile already contains a terms acceptance timestamp and version
+    When I retry registration with the same identity and NIF
+    Then the existing user and shelter are returned
+    And the original terms acceptance timestamp and version remain unchanged
+
   # Automated mapping refers to existing Vitest and API tests.
   # Manual scenarios were checked in the local development environment.
   # Publication checks cover frontend route authorization only.

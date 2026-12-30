@@ -17,6 +17,8 @@ import {
 import type { RegisterAdopterDto } from './dto/register-adopter.dto.js';
 import type { RegisterShelterDto } from './dto/register-shelter.dto.js';
 
+const CURRENT_TERMS_VERSION = '1.0';
+
 const profileSelect = {
     id: true,
     firstName: true,
@@ -97,6 +99,8 @@ export class AuthService {
                     email,
                     locality: dto.locality,
                     role: Role.ADOPTER,
+                    termsAcceptedAt: new Date(),
+                    termsVersion: CURRENT_TERMS_VERSION,
                 },
                 select: profileSelect,
             });
@@ -166,6 +170,8 @@ export class AuthService {
                     email,
                     locality: dto.locality,
                     role: Role.SHELTER,
+                    termsAcceptedAt: new Date(),
+                    termsVersion: CURRENT_TERMS_VERSION,
                     shelter: {
                         create: {
                             name: dto.shelterName,

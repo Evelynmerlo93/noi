@@ -178,29 +178,38 @@
                             field.control().touched() &&
                             field.control().invalid();
 
+                        @let describedBy =
+                            field.id === 'password'
+                                ? (
+                                    showErrors
+                                        ? 'password-hint password-errors'
+                                        : 'password-hint'
+                                )
+                                : (
+                                    showErrors
+                                        ? field.id + '-errors'
+                                        : null
+                                );
+
                         <div class="form-field">
 
-                            <p
+                            <label
                                 class="field-label"
-                                [id]="field.id + '-label'"
+                                [attr.for]="field.id"
                             >
                                 {{ field.text }}
-                            </p>
+                            </label>
 
                             <input
                                 [id]="field.id"
                                 [type]="field.type"
                                 [autocomplete]="field.autocomplete"
                                 [formField]="field.control"
-                                [attr.aria-labelledby]="field.id + '-label'"
                                 [attr.aria-invalid]="showErrors"
-                                [attr.aria-describedby]="
-                                    showErrors
-                                        ? field.id + '-errors'
-                                        : field.id === 'password'
-                                            ? 'password-hint'
-                                            : null
-                                "
+                                [attr.aria-describedby]="describedBy"
+                                (blur)="field.id === 'email'
+                                    ? normalizeEmail()
+                                    : null"
                             />
 
                             @if (field.id === 'password') {
@@ -214,7 +223,10 @@
                                     class="form-error field-errors"
                                     [id]="field.id + '-errors'"
                                 >
-                                    @for (error of field.control().errors(); track error) {
+                                    @for (
+                                        error of field.control().errors();
+                                        track error
+                                    ) {
                                         <li>{{ error.message }}</li>
                                     }
                                 </ul>
@@ -223,25 +235,62 @@
                         </div>
                     }
 
+                    @let showTermsErrors =
+                        registerForm.acceptTerms().touched() &&
+                        registerForm.acceptTerms().invalid();
+
+                    <p class="legal-links">
+                        Antes de registrarte, consulta nuestros
+                        <a
+                            href="/terminos-y-condiciones"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            términos y condiciones
+                        </a>
+                        y la
+                        <a
+                            href="/politica-de-privacidad"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            política de privacidad
+                        </a>.
+                        Los documentos se abren en una nueva pestaña.
+                    </p>
+
                     <div class="terms">
                         <input
                             id="acceptTerms"
                             type="checkbox"
                             [formField]="registerForm.acceptTerms"
-                            aria-labelledby="terms-label"
+                            [attr.aria-invalid]="showTermsErrors"
+                            [attr.aria-describedby]="
+                                showTermsErrors
+                                    ? 'acceptTerms-errors'
+                                    : null
+                            "
                         />
 
                         <p id="terms-label">
-                            Acepto los términos y condiciones.
+                            <label for="acceptTerms">
+                                Acepto los términos y condiciones.
+                            </label>
                         </p>
                     </div>
 
-                    @if (registerForm.acceptTerms().touched()) {
-                        @for (error of registerForm.acceptTerms().errors(); track error) {
-                            <p class="form-error">
-                                {{ error.message }}
-                            </p>
-                        }
+                    @if (showTermsErrors) {
+                        <ul
+                            class="form-error field-errors"
+                            id="acceptTerms-errors"
+                        >
+                            @for (
+                                error of registerForm.acceptTerms().errors();
+                                track error
+                            ) {
+                                <li>{{ error.message }}</li>
+                            }
+                        </ul>
                     }
 
                     @if (errorMessage()) {

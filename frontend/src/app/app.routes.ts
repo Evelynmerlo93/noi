@@ -37,6 +37,24 @@ export const routes: Routes = [
                     import('./features/auth/pages/auth/auth')
                         .then(loadedModule => loadedModule.Auth)
             },
+
+            // Public legal documents
+            {
+                path: 'terminos-y-condiciones',
+                title: 'Términos y condiciones | NOI',
+                loadComponent: () =>
+                    import('./features/legal/pages/terms-and-conditions/terms-and-conditions')
+                        .then(loadedModule => loadedModule.TermsAndConditions)
+            },
+            {
+                path: 'politica-de-privacidad',
+                title: 'Política de privacidad | NOI',
+                loadComponent: () =>
+                    import('./features/legal/pages/privacy-policy/privacy-policy')
+                        .then(loadedModule => loadedModule.PrivacyPolicy)
+            },
+
+            // Private adopter routes
             {
                 path: 'favoritos',
                 canActivate: [
