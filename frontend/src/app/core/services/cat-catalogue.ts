@@ -8,6 +8,10 @@ import type {
     CatalogueCat,
 } from '../models/cat-catalogue';
 
+import type {
+    CatDetailData,
+} from '../models/cat-detail';
+
 @Injectable({
     providedIn: 'root',
 })
@@ -21,6 +25,14 @@ export class CatCatalogueService {
         return firstValueFrom(
             this.http.get<CatalogueCat[]>(
                 `${this.apiUrl}/cats`,
+            ),
+        );
+    }
+
+    getCatById(id: string): Promise<CatDetailData> {
+        return firstValueFrom(
+            this.http.get<CatDetailData>(
+                `${this.apiUrl}/cats/${encodeURIComponent(id)}`,
             ),
         );
     }

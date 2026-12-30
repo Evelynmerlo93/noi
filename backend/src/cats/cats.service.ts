@@ -3,6 +3,7 @@ import {
     ForbiddenException,
     Injectable,
     Logger,
+    NotFoundException,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -59,6 +60,57 @@ export class CatsService {
                 { id: 'asc' },
             ],
         });
+    }
+
+    async findById(id: string) {
+        const cat = await this.prisma.cat.findFirst({
+            where: {
+                id,
+                shelter: {
+                    verificationStatus: VerificationStatus.APPROVED,
+                },
+            },
+            select: {
+                id: true,
+                name: true,
+                birthDate: true,
+                isBirthDateEstimated: true,
+                sex: true,
+                size: true,
+                weight: true,
+                photoUrl: true,
+                story: true,
+                personality: true,
+                personalityNotes: true,
+                activityLevel: true,
+                isNeutered: true,
+                isVaccinated: true,
+                isDewormed: true,
+                hasMicrochip: true,
+                hasSpecialNeeds: true,
+                healthNotes: true,
+                goodWithCats: true,
+                goodWithDogs: true,
+                goodWithChildren: true,
+                status: true,
+                intakeDate: true,
+                shelter: {
+                    select: {
+                        id: true,
+                        name: true,
+                        locality: true,
+                    },
+                },
+            },
+        });
+
+        if (!cat) {
+            throw new NotFoundException(
+                'Cat not found',
+            );
+        }
+
+        return cat;
     }
 
     async create(

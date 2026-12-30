@@ -3,6 +3,8 @@ import {
     TestBed,
 } from '@angular/core/testing';
 
+import { provideRouter } from '@angular/router';
+
 import { CatList } from './cat-list';
 import { CatCatalogueService } from '../../../../core/services/cat-catalogue';
 
@@ -176,6 +178,7 @@ describe('CatList', () => {
         await TestBed.configureTestingModule({
             imports: [CatList],
             providers: [
+                provideRouter([]),
                 {
                     provide: CatCatalogueService,
                     useValue: catalogueServiceMock,
@@ -234,6 +237,44 @@ describe('CatList', () => {
 
         expect(photo.alt).toBe('Fotografía de Mimi');
     });
+
+    // Detail navigation
+
+    it('should provide an accessible link to the cat detail', async () => {
+        await renderCatalogue();
+
+        const link = fixture.nativeElement.querySelector(
+            '.cat-detail-link',
+        ) as HTMLAnchorElement | null;
+
+        expect(link).not.toBeNull();
+
+        expect(link?.getAttribute('href'))
+            .toBe('/adoptar/cat-123');
+
+        expect(link?.getAttribute('aria-label'))
+            .toBe('Ver ficha de Mimi');
+    });
+
+    it('should link each cat to its own detail page', async () => {
+        await renderMultipleCats();
+
+        const links = Array.from(
+            fixture.nativeElement.querySelectorAll(
+                '.cat-detail-link',
+            ),
+        ) as HTMLAnchorElement[];
+
+        expect(
+            links.map(link => link.getAttribute('href')),
+        ).toEqual([
+            '/adoptar/cat-123',
+            '/adoptar/cat-456',
+            '/adoptar/cat-789',
+        ]);
+    });
+
+    // Catalogue states
 
     it('should display the loading state', async () => {
         let resolveCats!: (cats: CatalogueCat[]) => void;
@@ -309,6 +350,8 @@ describe('CatList', () => {
         expect(component.errorMessage()).toBe('');
         expect(component.cats()).toEqual([availableCat]);
     });
+
+    // Cat characteristics
 
     it('should identify cats with special needs', async () => {
         catalogueServiceMock.getAvailableCats
@@ -455,6 +498,7 @@ describe('CatList', () => {
             selectFilter(label, value);
 
             expect(visibleCatNames()).toEqual(expectedNames);
+
             expect(component.hasActiveFilters()).toBe(true);
         },
     );
@@ -537,7 +581,6 @@ describe('CatList', () => {
         await renderMultipleCats();
 
         searchFor('Mimi');
-
         selectFilter('Sexo', 'MALE');
         selectFilter('Tamaño', 'MEDIUM');
         selectFilter('Edad', 'KITTEN');
@@ -623,7 +666,6 @@ describe('CatList', () => {
         await renderMultipleCats();
 
         searchFor('Mimi');
-
         selectFilter('Sexo', 'MALE');
         selectFilter('Tamaño', 'MEDIUM');
 

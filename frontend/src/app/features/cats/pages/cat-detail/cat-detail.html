@@ -1,1 +1,260 @@
-<p>cat-detail works!</p>
+<section class="detail-page" aria-label="Ficha del gato">
+    <a class="back-link" routerLink="/adoptar">
+        <span aria-hidden="true">←</span>
+        Volver al catálogo
+    </a>
+
+    @if (state().kind === 'loading') {
+        <section class="detail-state" role="status">
+            <p>Estamos preparando su ficha...</p>
+        </section>
+    } @else if (state().kind === 'not-found') {
+        <section class="detail-state">
+            <h1>No encontramos a este michi</h1>
+            <p>Es posible que su ficha ya no esté disponible.</p>
+
+            <a class="primary-button" routerLink="/adoptar">
+                Volver al catálogo
+            </a>
+        </section>
+    } @else if (state().kind === 'error') {
+        <section class="detail-state">
+            <h1>No hemos podido cargar la ficha</h1>
+
+            <p role="alert">
+                Inténtalo de nuevo en unos instantes.
+            </p>
+
+            <button
+                type="button"
+                class="primary-button"
+                (click)="retry()"
+            >
+                Volver a intentar
+            </button>
+        </section>
+    } @else if (cat(); as cat) {
+        <article class="cat-detail">
+            <div class="profile-card">
+                <div class="photo-container">
+                    <img
+                        class="cat-photo"
+                        [src]="cat.photoUrl"
+                        [alt]="'Fotografía de ' + cat.name"
+                    />
+
+                    <div class="photo-stickers">
+                        <div
+                            class="age-sticker"
+                            [class.kitten-sticker]="ageCategory(cat.birthDate) === 'Cachorro'"
+                            [class.adult-sticker]="ageCategory(cat.birthDate) === 'Adulto'"
+                            [class.senior-sticker]="ageCategory(cat.birthDate) === 'Sénior'"
+                        >
+                            <span class="sticker-brand" aria-hidden="true">
+                                NOI
+                            </span>
+
+                            <span class="sticker-icon" aria-hidden="true">
+                                ♥
+                            </span>
+
+                            <span class="sticker-label">
+                                {{ ageCategory(cat.birthDate) }}
+                            </span>
+                        </div>
+
+                        @if (priority()) {
+                            <div class="priority-sticker">
+                                <span aria-hidden="true">✦</span>
+
+                                <strong>
+                                    Adopción
+                                    prioritaria
+                                </strong>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <header class="identity-panel">
+                    <div class="badges">
+                        <span
+                            class="badge status-badge"
+                            [class.available]="cat.status === 'AVAILABLE'"
+                        >
+                            {{ statusLabels[cat.status] }}
+                        </span>
+
+                        @if (cat.status !== 'ADOPTED') {
+                            <span class="badge waiting-badge">
+                                {{ waitingTime(cat.intakeDate) }}
+                            </span>
+                        }
+                    </div>
+
+                    <h1>{{ cat.name }}</h1>
+
+                    <div class="shelter-information">
+                        <p class="shelter-name">
+                            {{ cat.shelter.name }}
+                        </p>
+
+                        <p class="locality">
+                            {{ cat.shelter.locality }}
+                        </p>
+                    </div>
+
+                    <dl class="basic-information">
+                        <div>
+                            <dd>
+                                @if (cat.isBirthDateEstimated) {
+                                    Aprox.
+                                }
+
+                                {{ formatAge(cat.birthDate) }}
+                            </dd>
+
+                            <dt>Edad</dt>
+                        </div>
+
+                        <div>
+                            <dd>{{ sexLabels[cat.sex] }}</dd>
+                            <dt>Sexo</dt>
+                        </div>
+
+                        <div>
+                            <dd>{{ sizeLabels[cat.size] }}</dd>
+                            <dt>Tamaño</dt>
+                        </div>
+                    </dl>
+
+                    @if (cat.weight !== null) {
+                        <p class="additional-information">
+                            Peso: {{ cat.weight }} kg
+                        </p>
+                    }
+
+                    <p class="additional-information">
+                        En la protectora desde
+                        {{ cat.intakeDate | date:'dd/MM/yyyy':'UTC' }}
+                    </p>
+                </header>
+            </div>
+
+            <div class="detail-content">
+                <section class="detail-panel story-panel">
+                    <h2>Su historia</h2>
+
+                    <p class="description">{{ cat.story }}</p>
+
+                    @if (cat.personality.length) {
+                        <ul
+                            class="personality-list"
+                            aria-label="Personalidad"
+                        >
+                            @for (
+                                personality of cat.personality;
+                                track personality
+                            ) {
+                                <li>
+                                    {{ personalityLabels[personality] }}
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <p class="additional-information">
+                        Nivel de actividad:
+                        {{ activityLabels[cat.activityLevel] }}
+                    </p>
+
+                    @if (cat.personalityNotes) {
+                        <p class="description">
+                            {{ cat.personalityNotes }}
+                        </p>
+                    }
+                </section>
+
+                <section class="detail-panel care-panel">
+                    <h2>Salud y cuidados</h2>
+
+                    @if (cat.hasSpecialNeeds) {
+                        <p class="special-needs">
+                            Necesita cuidados especiales
+                        </p>
+                    }
+
+                    <dl class="detail-facts">
+                        <div>
+                            <dt>Esterilizado</dt>
+
+                            <dd [attr.data-value]="cat.isNeutered">
+                                {{ healthLabels[cat.isNeutered] }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Vacunado</dt>
+
+                            <dd [attr.data-value]="cat.isVaccinated">
+                                {{ healthLabels[cat.isVaccinated] }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Desparasitado</dt>
+
+                            <dd [attr.data-value]="cat.isDewormed">
+                                {{ healthLabels[cat.isDewormed] }}
+                            </dd>
+                        </div>
+
+                        <div>
+                            <dt>Microchip</dt>
+
+                            <dd [attr.data-value]="cat.hasMicrochip">
+                                {{ healthLabels[cat.hasMicrochip] }}
+                            </dd>
+                        </div>
+                    </dl>
+
+                    @if (cat.healthNotes) {
+                        <p class="description">
+                            {{ cat.healthNotes }}
+                        </p>
+                    }
+
+                    <div class="compatibility-section">
+                        <h2>Compatibilidad</h2>
+
+                        <dl class="detail-facts">
+                            <div>
+                                <dt>Otros gatos</dt>
+
+                                <dd [attr.data-value]="cat.goodWithCats">
+                                    {{ healthLabels[cat.goodWithCats] }}
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt>Perros</dt>
+
+                                <dd [attr.data-value]="cat.goodWithDogs">
+                                    {{ healthLabels[cat.goodWithDogs] }}
+                                </dd>
+                            </div>
+
+                            <div>
+                                <dt>Niños</dt>
+
+                                <dd [attr.data-value]="cat.goodWithChildren">
+                                    {{ healthLabels[cat.goodWithChildren] }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
+            </div>
+        </article>
+    }
+</section>
