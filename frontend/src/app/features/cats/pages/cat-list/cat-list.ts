@@ -11,6 +11,8 @@ import { RouterLink } from '@angular/router';
 
 import { CatCatalogueService } from '../../../../core/services/cat-catalogue';
 
+import { FavoriteButton } from '../../../../shared/components/favorite-button/favorite-button';
+
 import type {
     CatalogueCat,
 } from '../../../../core/models/cat-catalogue';
@@ -24,7 +26,10 @@ import type {
 
 @Component({
     selector: 'app-cat-list',
-    imports: [RouterLink],
+    imports: [
+        RouterLink,
+        FavoriteButton,
+    ],
     templateUrl: './cat-list.html',
     styleUrl: './cat-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

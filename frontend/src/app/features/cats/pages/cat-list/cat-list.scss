@@ -120,12 +120,14 @@
 
 .cat-card {
     position: relative;
+    isolation: isolate;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background: var(--color-surface);
     border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius-lg);
+
     transition:
         transform 180ms ease,
         box-shadow 180ms ease;
@@ -143,6 +145,7 @@
     &::after {
         position: absolute;
         inset: 0;
+        z-index: 1;
         border-radius: var(--radius-lg);
         cursor: pointer;
         content: '';
@@ -154,6 +157,15 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
+}
+
+// Favorite button
+
+.cat-favorite {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 2;
 }
 
 .cat-information {

@@ -147,6 +147,11 @@ describe('Application routing', () => {
                         status,
                         canAccessPrivateRoutes,
                         isAuthenticated,
+                        isLoading: computed(
+                            () =>
+                                status() === 'initializing' ||
+                                status() === 'loading',
+                        ),
                         role,
                         profile,
                         refreshProfile: vi.fn(),
@@ -263,7 +268,6 @@ describe('Application routing', () => {
 
     it('should redirect /protectora to its dashboard', async () => {
         authenticate('SHELTER');
-
         const harness = await RouterTestingHarness.create();
         const router = TestBed.inject(Router);
 
@@ -274,7 +278,6 @@ describe('Application routing', () => {
 
     it('should redirect /admin to its dashboard', async () => {
         authenticate('ADMIN');
-
         const harness = await RouterTestingHarness.create();
         const router = TestBed.inject(Router);
 
@@ -313,7 +316,6 @@ describe('Application routing', () => {
         '/admin/dashboard',
     ])('should deny adopter access to %s', async (url) => {
         authenticate('ADOPTER');
-
         const harness = await RouterTestingHarness.create();
         const router = TestBed.inject(Router);
 
@@ -327,7 +329,6 @@ describe('Application routing', () => {
         '/admin/dashboard',
     ])('should deny shelter access to %s', async (url) => {
         authenticate('SHELTER');
-
         const harness = await RouterTestingHarness.create();
         const router = TestBed.inject(Router);
 
@@ -341,7 +342,6 @@ describe('Application routing', () => {
         '/protectora/dashboard',
     ])('should deny admin access to %s', async (url) => {
         authenticate('ADMIN');
-
         const harness = await RouterTestingHarness.create();
         const router = TestBed.inject(Router);
 

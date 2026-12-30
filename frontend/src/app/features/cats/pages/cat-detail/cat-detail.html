@@ -92,7 +92,14 @@
                         }
                     </div>
 
-                    <h1>{{ cat.name }}</h1>
+                    <div class="identity-heading">
+                        <h1>{{ cat.name }}</h1>
+
+                        <app-favorite-button
+                            [catId]="cat.id"
+                            [catName]="cat.name"
+                        />
+                    </div>
 
                     <div class="shelter-information">
                         <p class="shelter-name">

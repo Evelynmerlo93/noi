@@ -24,6 +24,8 @@ import {
 
 import { CatCatalogueService } from '../../../../core/services/cat-catalogue';
 
+import { FavoriteButton } from '../../../../shared/components/favorite-button/favorite-button';
+
 import type {
     CatDetailData,
 } from '../../../../core/models/cat-detail';
@@ -52,7 +54,11 @@ type DetailState =
 
 @Component({
     selector: 'app-cat-detail',
-    imports: [RouterLink, DatePipe],
+    imports: [
+        RouterLink,
+        DatePipe,
+        FavoriteButton,
+    ],
     templateUrl: './cat-detail.html',
     styleUrl: './cat-detail.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,

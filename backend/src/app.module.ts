@@ -8,6 +8,7 @@ import { FirebaseModule } from './firebase/firebase.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ShelterVerificationModule } from './admin/shelters/shelter-verification.module.js';
 import { CatsModule } from './cats/cats.module.js';
+import { FavoritesModule } from './favorites/favorites.module.js';
 
 @Module({
     imports: [
@@ -17,6 +18,7 @@ import { CatsModule } from './cats/cats.module.js';
         AuthModule,
         ShelterVerificationModule,
         CatsModule,
+        FavoritesModule,
     ],
     controllers: [AppController],
     providers: [AppService],
