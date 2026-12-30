@@ -20,6 +20,7 @@ describe('AuthService', () => {
     user: {
       findUnique: vi.fn(),
       create: vi.fn(),
+      update: vi.fn(),
     },
   };
 
@@ -75,6 +76,10 @@ describe('AuthService', () => {
     service = module.get<AuthService>(AuthService);
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
@@ -119,6 +124,7 @@ describe('AuthService', () => {
     });
 
     expect(prismaMock.user.create).not.toHaveBeenCalled();
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it('should return the rejection reason for a rejected shelter', async () => {
@@ -181,9 +187,33 @@ describe('AuthService', () => {
         email: identity.email,
         locality: dto.locality,
         role: Role.ADOPTER,
+        termsAcceptedAt: expect.any(Date),
+        termsVersion: '1.0',
       },
       select: expect.any(Object),
     });
+  });
+
+  it('should record the server-generated terms acceptance date and version for an adopter', async () => {
+    const acceptedAt = new Date('2026-12-30T20:00:00.000Z');
+
+    vi.useFakeTimers({
+      toFake: ['Date'],
+    });
+
+    vi.setSystemTime(acceptedAt);
+
+    await service.registerAdopter(identity, dto);
+
+    expect(prismaMock.user.create)
+      .toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            termsAcceptedAt: acceptedAt,
+            termsVersion: '1.0',
+          }),
+        }),
+      );
   });
 
   it('should normalize the authenticated email', async () => {
@@ -222,6 +252,24 @@ describe('AuthService', () => {
 
     expect(result).toEqual(profile);
     expect(prismaMock.user.create).not.toHaveBeenCalled();
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
+  it('should not overwrite the terms acceptance of an existing adopter', async () => {
+    prismaMock.user.findUnique.mockResolvedValue(profile);
+
+    vi.useFakeTimers({
+      toFake: ['Date'],
+    });
+
+    vi.setSystemTime(new Date('2027-01-15T10:00:00.000Z'));
+
+    await expect(
+      service.registerAdopter(identity, dto),
+    ).resolves.toEqual(profile);
+
+    expect(prismaMock.user.create).not.toHaveBeenCalled();
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it('should reject an existing account with a different role', async () => {
@@ -262,6 +310,8 @@ describe('AuthService', () => {
     await expect(
       service.registerAdopter(identity, dto),
     ).resolves.toEqual(profile);
+
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it('should reject an unresolved unique constraint conflict', async () => {
@@ -339,6 +389,8 @@ describe('AuthService', () => {
             email: shelterIdentity.email,
             locality: shelterDto.locality,
             role: Role.SHELTER,
+            termsAcceptedAt: expect.any(Date),
+            termsVersion: '1.0',
             shelter: {
               create: {
                 name: shelterDto.shelterName,
@@ -365,6 +417,33 @@ describe('AuthService', () => {
             },
           }),
         });
+    });
+
+    it('should record the server-generated terms acceptance date and version for a shelter', async () => {
+      const acceptedAt = new Date('2026-12-30T20:00:00.000Z');
+
+      vi.useFakeTimers({
+        toFake: ['Date'],
+      });
+
+      vi.setSystemTime(acceptedAt);
+
+      prismaMock.user.create.mockResolvedValue(shelterProfile);
+
+      await service.registerShelter(
+        shelterIdentity,
+        shelterDto,
+      );
+
+      expect(prismaMock.user.create)
+        .toHaveBeenCalledExactlyOnceWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              termsAcceptedAt: acceptedAt,
+              termsVersion: '1.0',
+            }),
+          }),
+        );
     });
 
     it('should normalize the authenticated email', async () => {
@@ -409,6 +488,27 @@ describe('AuthService', () => {
       ).resolves.toEqual(shelterProfile);
 
       expect(prismaMock.user.create).not.toHaveBeenCalled();
+      expect(prismaMock.user.update).not.toHaveBeenCalled();
+    });
+
+    it('should not overwrite the terms acceptance of an existing shelter', async () => {
+      prismaMock.user.findUnique.mockResolvedValue(shelterProfile);
+
+      vi.useFakeTimers({
+        toFake: ['Date'],
+      });
+
+      vi.setSystemTime(new Date('2027-01-15T10:00:00.000Z'));
+
+      await expect(
+        service.registerShelter(
+          shelterIdentity,
+          shelterDto,
+        ),
+      ).resolves.toEqual(shelterProfile);
+
+      expect(prismaMock.user.create).not.toHaveBeenCalled();
+      expect(prismaMock.user.update).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -456,6 +556,8 @@ describe('AuthService', () => {
           shelterDto,
         ),
       ).resolves.toEqual(shelterProfile);
+
+      expect(prismaMock.user.update).not.toHaveBeenCalled();
     });
 
     it('should reject an unresolved unique constraint conflict', async () => {

@@ -221,6 +221,9 @@ export class Auth {
         }
 
         this.errorMessage.set('');
+
+        this.normalizeEmail();
+
         this.registerForm().markAsTouched();
 
         await submit(this.registerForm, {
@@ -296,6 +299,20 @@ export class Auth {
     }
 
     // Form helpers
+
+    normalizeEmail(): void {
+        const current = this.model();
+        const normalizedEmail = current.email.trim().toLowerCase();
+
+        if (current.email === normalizedEmail) {
+            return;
+        }
+
+        this.model.update((data) => ({
+            ...data,
+            email: normalizedEmail,
+        }));
+    }
 
     private clearPasswords(): void {
         this.model.update((current) => ({

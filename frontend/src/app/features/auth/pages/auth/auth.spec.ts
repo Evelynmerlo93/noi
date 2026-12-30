@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+﻿import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
@@ -119,6 +119,7 @@ describe('Auth', () => {
         ) as HTMLInputElement;
 
         input.value = 'Evelyn';
+
         input.dispatchEvent(
             new Event('input', { bubbles: true }),
         );
@@ -150,7 +151,9 @@ describe('Auth', () => {
         await submitForm();
 
         expect(component.registerForm().invalid()).toBe(true);
-        expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
+
+        expect(registrationMock.registerAdopter)
+            .not.toHaveBeenCalled();
     });
 
     it('should accept a password with exactly 12 characters', async () => {
@@ -234,7 +237,236 @@ describe('Auth', () => {
 
         await submitForm();
 
-        expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
+        expect(registrationMock.registerAdopter)
+            .not.toHaveBeenCalled();
+    });
+
+    // Email normalization
+
+    it.each([
+        ' ADOPTER@EXAMPLE.COM ',
+        'adopter@example.com ',
+        '  adopter@example.com',
+    ])('should normalize the email before submitting: %s', async (value) => {
+        component.model.set({
+            ...validData,
+            email: value,
+        });
+
+        await submitForm();
+
+        expect(component.model().email)
+            .toBe('adopter@example.com');
+
+        expect(registrationMock.registerAdopter)
+            .toHaveBeenCalledExactlyOnceWith(
+                expect.objectContaining({
+                    email: 'adopter@example.com',
+                }),
+            );
+    });
+
+    it.each([
+        'adopter @example.com',
+        'adopter@example..com',
+        'invalid-email',
+        '   ',
+    ])('should reject an invalid normalized email: %s', async (value) => {
+        component.model.set({
+            ...validData,
+            email: value,
+        });
+
+        await submitForm();
+
+        expect(component.registerForm.email().invalid())
+            .toBe(true);
+
+        expect(registrationMock.registerAdopter)
+            .not.toHaveBeenCalled();
+    });
+
+    it('should normalize the email when leaving the input', async () => {
+        component.model.set({
+            ...validData,
+            email: ' ADOPTER@EXAMPLE.COM ',
+        });
+
+        fixture.detectChanges();
+
+        const input = fixture.nativeElement.querySelector(
+            '#email',
+        ) as HTMLInputElement;
+
+        input.dispatchEvent(new Event('blur'));
+
+        await fixture.whenStable();
+        fixture.detectChanges();
+
+        expect(component.model().email)
+            .toBe('adopter@example.com');
+
+        expect(input.value)
+            .toBe('adopter@example.com');
+
+        expect(component.registerForm.email().valid())
+            .toBe(true);
+    });
+
+    // Form accessibility
+
+    it('should associate each registration input with a semantic label', () => {
+        const fieldIds = [
+            'firstName',
+            'lastName',
+            'locality',
+            'email',
+            'password',
+            'confirmPassword',
+            'acceptTerms',
+        ];
+
+        for (const id of fieldIds) {
+            const input = fixture.nativeElement.querySelector(
+                `#${id}`,
+            ) as HTMLInputElement;
+
+            const label = fixture.nativeElement.querySelector(
+                `label[for="${id}"]`,
+            ) as HTMLLabelElement;
+
+            expect(input).toBeTruthy();
+            expect(label).toBeTruthy();
+            expect(label.htmlFor).toBe(id);
+            expect(label.textContent?.trim()).not.toBe('');
+        }
+    });
+
+    it('should associate an invalid email with its error message', () => {
+        component.model.set({
+            ...validData,
+            email: 'invalid-email',
+        });
+
+        component.registerForm.email().markAsTouched();
+
+        fixture.detectChanges();
+
+        const input = fixture.nativeElement.querySelector(
+            '#email',
+        ) as HTMLInputElement;
+
+        const errors = fixture.nativeElement.querySelector(
+            '#email-errors',
+        ) as HTMLElement;
+
+        expect(input.getAttribute('aria-invalid'))
+            .toBe('true');
+
+        expect(input.getAttribute('aria-describedby'))
+            .toBe('email-errors');
+
+        expect(errors).toBeTruthy();
+
+        expect(errors.textContent)
+            .toContain('Introduce un correo electrónico válido.');
+    });
+
+    it('should preserve the password hint when displaying validation errors', () => {
+        component.model.set({
+            ...validData,
+            password: '123',
+        });
+
+        component.registerForm.password().markAsTouched();
+
+        fixture.detectChanges();
+
+        const input = fixture.nativeElement.querySelector(
+            '#password',
+        ) as HTMLInputElement;
+
+        const descriptionIds =
+            input.getAttribute('aria-describedby')?.split(/\s+/);
+
+        expect(input.getAttribute('aria-invalid'))
+            .toBe('true');
+
+        expect(descriptionIds)
+            .toContain('password-hint');
+
+        expect(descriptionIds)
+            .toContain('password-errors');
+
+        expect(
+            fixture.nativeElement.querySelector('#password-hint'),
+        ).toBeTruthy();
+
+        expect(
+            fixture.nativeElement.querySelector('#password-errors'),
+        ).toBeTruthy();
+    });
+
+    it('should associate the terms checkbox with its validation error', () => {
+        component.model.set({
+            ...validData,
+            acceptTerms: false,
+        });
+
+        component.registerForm.acceptTerms().markAsTouched();
+
+        fixture.detectChanges();
+
+        const checkbox = fixture.nativeElement.querySelector(
+            '#acceptTerms',
+        ) as HTMLInputElement;
+
+        const errors = fixture.nativeElement.querySelector(
+            '#acceptTerms-errors',
+        ) as HTMLElement;
+
+        expect(checkbox.getAttribute('aria-invalid'))
+            .toBe('true');
+
+        expect(checkbox.getAttribute('aria-describedby'))
+            .toBe('acceptTerms-errors');
+
+        expect(errors).toBeTruthy();
+
+        expect(errors.textContent)
+            .toContain('Debes aceptar los términos y condiciones.');
+    });
+
+    it('should remove accessibility error references after correcting an email', () => {
+        component.model.set({
+            ...validData,
+            email: 'invalid-email',
+        });
+
+        component.registerForm.email().markAsTouched();
+
+        fixture.detectChanges();
+
+        component.model.update(current => ({
+            ...current,
+            email: 'adopter@example.com',
+        }));
+
+        fixture.detectChanges();
+
+        const input = fixture.nativeElement.querySelector(
+            '#email',
+        ) as HTMLInputElement;
+
+        expect(input.getAttribute('aria-invalid'))
+            .toBe('false');
+
+        expect(input.hasAttribute('aria-describedby'))
+            .toBe(false);
+
+        expect(
+            fixture.nativeElement.querySelector('#email-errors'),
+        ).toBeNull();
     });
 
     // Email verification
@@ -257,7 +489,8 @@ describe('Auth', () => {
         expect(authMock.sendVerificationEmail)
             .toHaveBeenCalledExactlyOnceWith(user);
 
-        expect(component.result()?.verificationStatus).toBe('sent');
+        expect(component.result()?.verificationStatus)
+            .toBe('sent');
     });
 
     it('should resend a verification email after a successful first dispatch', async () => {
@@ -283,7 +516,8 @@ describe('Auth', () => {
         expect(authMock.sendVerificationEmail)
             .toHaveBeenCalledExactlyOnceWith(user);
 
-        expect(component.result()?.verificationStatus).toBe('sent');
+        expect(component.result()?.verificationStatus)
+            .toBe('sent');
     });
 
     it('should not resend an email when verification is already completed', async () => {
@@ -299,7 +533,8 @@ describe('Auth', () => {
 
         await component.retryVerification();
 
-        expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
+        expect(authMock.sendVerificationEmail)
+            .not.toHaveBeenCalled();
     });
 
     it('should display an error if verification retry fails', async () => {
@@ -322,8 +557,11 @@ describe('Auth', () => {
         expect(component.errorMessage())
             .toBe('No se pudo enviar el correo. Inténtalo más tarde.');
 
-        expect(component.result()?.verificationStatus).toBe('failed');
-        expect(component.retryingVerification()).toBe(false);
+        expect(component.result()?.verificationStatus)
+            .toBe('failed');
+
+        expect(component.retryingVerification())
+            .toBe(false);
     });
 
     it('should prevent resending when the user session is missing', async () => {
@@ -336,7 +574,8 @@ describe('Auth', () => {
 
         await component.retryVerification();
 
-        expect(authMock.sendVerificationEmail).not.toHaveBeenCalled();
+        expect(authMock.sendVerificationEmail)
+            .not.toHaveBeenCalled();
 
         expect(component.errorMessage())
             .toBe('No se pudo recuperar tu sesión.');
@@ -365,7 +604,8 @@ describe('Auth', () => {
         ) as NodeListOf<HTMLButtonElement>;
 
         const loginButton = Array.from(buttons).find(
-            (button) => button.textContent?.trim() === 'Iniciar sesión',
+            (button) =>
+                button.textContent?.trim() === 'Iniciar sesión',
         );
 
         expect(loginButton).toBeDefined();
@@ -387,9 +627,11 @@ describe('Auth', () => {
 
     it('should return to registration mode from login', () => {
         component.setMode('login');
+
         fixture.detectChanges();
 
         component.setMode('register');
+
         fixture.detectChanges();
 
         expect(component.mode()).toBe('register');
@@ -426,7 +668,8 @@ describe('Auth', () => {
         ) as NodeListOf<HTMLButtonElement>;
 
         const shelterButton = Array.from(buttons).find(
-            (button) => button.textContent?.toLowerCase().includes('protectora'),
+            (button) =>
+                button.textContent?.toLowerCase().includes('protectora'),
         );
 
         expect(shelterButton).toBeDefined();
@@ -447,9 +690,11 @@ describe('Auth', () => {
 
     it('should return to the adopter registration form', () => {
         component.setAccountType('shelter');
+
         fixture.detectChanges();
 
         component.setAccountType('adopter');
+
         fixture.detectChanges();
 
         expect(component.accountType()).toBe('adopter');
@@ -476,7 +721,8 @@ describe('Auth', () => {
 
         await submitForm();
 
-        expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
+        expect(registrationMock.registerAdopter)
+            .not.toHaveBeenCalled();
     });
 
     it('should prevent adopter registration when shelter is selected', async () => {
@@ -485,6 +731,69 @@ describe('Auth', () => {
 
         await submitForm();
 
-        expect(registrationMock.registerAdopter).not.toHaveBeenCalled();
+        expect(registrationMock.registerAdopter)
+            .not.toHaveBeenCalled();
     });
+
+    // Legal documents
+
+    it.each([
+        {
+            path: '/terminos-y-condiciones',
+            label: 'términos y condiciones',
+        },
+        {
+            path: '/politica-de-privacidad',
+            label: 'política de privacidad',
+        },
+    ])(
+        'should provide a secure link to $label',
+        ({ path, label }) => {
+            const element = fixture.nativeElement as HTMLElement;
+
+            const link = element.querySelector<HTMLAnchorElement>(
+                `.legal-links a[href="${path}"]`,
+            );
+
+            expect(link).not.toBeNull();
+
+            expect(link?.textContent?.trim()).toBe(label);
+
+            expect(link?.getAttribute('target')).toBe('_blank');
+
+            expect(link?.relList.contains('noopener')).toBe(true);
+
+            expect(link?.relList.contains('noreferrer')).toBe(true);
+        },
+    );
+
+    it('should display the legal documents before the terms checkbox', () => {
+        const element = fixture.nativeElement as HTMLElement;
+
+        const links = element.querySelector('.legal-links');
+        const checkbox = element.querySelector('#acceptTerms');
+
+        expect(links).not.toBeNull();
+        expect(checkbox).not.toBeNull();
+
+        expect(
+            links!.compareDocumentPosition(checkbox!) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        expect(component.model().acceptTerms).toBe(false);
+    });
+
+    it('should not display registration legal links in login mode', () => {
+        component.setMode('login');
+
+        fixture.detectChanges();
+
+        const element = fixture.nativeElement as HTMLElement;
+
+        expect(
+            element.querySelector('.legal-links'),
+        ).toBeNull();
+    });
+
 });

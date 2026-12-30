@@ -1,4 +1,4 @@
-import { computed, signal } from '@angular/core';
+﻿import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -431,4 +431,50 @@ describe('Application routing', () => {
             ).toBeNull();
         },
     );
+
+    // Public legal documents
+
+    it.each([
+        ['/terminos-y-condiciones', 'Términos y condiciones'],
+        ['/politica-de-privacidad', 'Política de privacidad'],
+    ])(
+        'should allow anonymous users to access %s',
+        async (url, title) => {
+            const harness = await RouterTestingHarness.create();
+            const router = TestBed.inject(Router);
+
+            await harness.navigateByUrl(url);
+
+            expect(router.url).toBe(url);
+
+            expect(
+                harness.routeNativeElement?.querySelector('h1')
+                    ?.textContent,
+            ).toContain(title);
+        },
+    );
+
+    it.each([
+        ['/terminos-y-condiciones', 'Términos y condiciones'],
+        ['/politica-de-privacidad', 'Política de privacidad'],
+    ])(
+        'should allow unverified users to access %s',
+        async (url, title) => {
+            authenticate('ADOPTER');
+            emailVerified.set(false);
+
+            const harness = await RouterTestingHarness.create();
+            const router = TestBed.inject(Router);
+
+            await harness.navigateByUrl(url);
+
+            expect(router.url).toBe(url);
+
+            expect(
+                harness.routeNativeElement?.querySelector('h1')
+                    ?.textContent,
+            ).toContain(title);
+        },
+    );
+
 });

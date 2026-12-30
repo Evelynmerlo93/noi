@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+﻿import { signal } from '@angular/core';
 import {
     ComponentFixture,
     TestBed,
@@ -382,4 +382,70 @@ describe('ShelterRegisterForm', () => {
 
         expect(component.retryingVerification()).toBe(false);
     });
+
+    // Legal documents
+
+    it.each([
+        {
+            path: '/terminos-y-condiciones',
+            label: 'términos y condiciones',
+        },
+        {
+            path: '/politica-de-privacidad',
+            label: 'política de privacidad',
+        },
+    ])(
+        'should provide a secure link to $label',
+        ({ path, label }) => {
+            const element = fixture.nativeElement as HTMLElement;
+
+            const link = element.querySelector<HTMLAnchorElement>(
+                `.legal-links a[href="${path}"]`,
+            );
+
+            expect(link).not.toBeNull();
+            expect(link?.textContent?.trim()).toBe(label);
+            expect(link?.getAttribute('target')).toBe('_blank');
+            expect(link?.relList.contains('noopener')).toBe(true);
+            expect(link?.relList.contains('noreferrer')).toBe(true);
+        },
+    );
+
+    it('should display the legal documents before the terms checkbox', () => {
+        const element = fixture.nativeElement as HTMLElement;
+
+        const links = element.querySelector('.legal-links');
+
+        const checkbox = element.querySelector<HTMLInputElement>(
+            '#shelter-terms',
+        );
+
+        expect(links).not.toBeNull();
+        expect(checkbox).not.toBeNull();
+
+        expect(
+            links!.compareDocumentPosition(checkbox!) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+
+        expect(checkbox?.checked).toBe(false);
+        expect(component.model().acceptTerms).toBe(false);
+    });
+
+    it('should hide registration legal links after successful registration', async () => {
+        fillValidForm();
+
+        await component.onSubmit(submitEvent());
+
+        fixture.detectChanges();
+
+        const element = fixture.nativeElement as HTMLElement;
+
+        expect(component.result()).toEqual(registrationResult);
+
+        expect(
+            element.querySelector('.legal-links'),
+        ).toBeNull();
+    });
+
 });
