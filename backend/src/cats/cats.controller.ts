@@ -6,6 +6,7 @@ import {
     ForbiddenException,
     Get,
     MaxFileSizeValidator,
+    Param,
     ParseFilePipe,
     Post,
     Req,
@@ -40,6 +41,13 @@ export class CatsController {
     @Get()
     findAvailable() {
         return this.catsService.findAvailable();
+    }
+
+    @Get(':id')
+    findById(
+        @Param('id') id: string,
+    ) {
+        return this.catsService.findById(id);
     }
 
     @Post()

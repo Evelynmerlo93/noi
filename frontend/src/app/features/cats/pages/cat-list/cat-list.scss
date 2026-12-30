@@ -84,6 +84,7 @@
     color: var(--color-primary);
     font-size: 0.875rem;
     font-weight: 600;
+    cursor: pointer;
 
     &:hover {
         background-color: var(--color-secondary);
@@ -118,12 +119,34 @@
 }
 
 .cat-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     background: var(--color-surface);
     border: 0.0625rem solid var(--color-border);
     border-radius: var(--radius-lg);
+    transition:
+        transform 180ms ease,
+        box-shadow 180ms ease;
+
+    &:focus-within {
+        outline: 0.125rem solid var(--color-primary);
+        outline-offset: 0.1875rem;
+    }
+}
+
+.cat-detail-link {
+    color: inherit;
+    text-decoration: none;
+
+    &::after {
+        position: absolute;
+        inset: 0;
+        border-radius: var(--radius-lg);
+        cursor: pointer;
+        content: '';
+    }
 }
 
 .cat-photo {
@@ -224,6 +247,16 @@
     background: var(--color-primary);
     color: var(--color-surface);
     font-weight: 600;
+    cursor: pointer;
+}
+
+// Hover interaction
+
+@media (hover: hover) and (pointer: fine) {
+    .cat-card:hover {
+        transform: translateY(-0.2rem);
+        box-shadow: 0 0.5rem 1.25rem rgb(52 40 77 / 10%);
+    }
 }
 
 // Responsive
@@ -251,5 +284,17 @@
 @media (min-width: 64rem) {
     .filter-grid {
         grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+// Accessibility
+
+@media (prefers-reduced-motion: reduce) {
+    .cat-card {
+        transition: none;
+
+        &:hover {
+            transform: none;
+        }
     }
 }

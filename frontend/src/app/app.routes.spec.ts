@@ -11,6 +11,10 @@ import { RegistrationService } from './core/services/registration';
 import { ShelterVerificationService } from './core/services/shelter-verification';
 import { CatCatalogueService } from './core/services/cat-catalogue';
 
+import type {
+    CatDetailData,
+} from './core/models/cat-detail';
+
 import {
     SessionService,
     type SessionStatus,
@@ -34,6 +38,37 @@ describe('Application routing', () => {
     const canAccessPrivateRoutes = computed(
         () => isAuthenticated() && emailVerified(),
     );
+
+    const catDetail: CatDetailData = {
+        id: '1',
+        name: 'Mimi',
+        birthDate: '2026-04-15T00:00:00.000Z',
+        isBirthDateEstimated: false,
+        sex: 'MALE',
+        size: 'MEDIUM',
+        weight: 4,
+        photoUrl: 'https://example.com/mimi.jpg',
+        story: 'Mimi busca una familia.',
+        personality: ['AFFECTIONATE', 'CALM'],
+        personalityNotes: null,
+        activityLevel: 'MEDIUM',
+        isNeutered: 'YES',
+        isVaccinated: 'YES',
+        isDewormed: 'YES',
+        hasMicrochip: 'UNKNOWN',
+        hasSpecialNeeds: false,
+        healthNotes: null,
+        goodWithCats: 'YES',
+        goodWithDogs: 'NO',
+        goodWithChildren: 'UNKNOWN',
+        status: 'AVAILABLE',
+        intakeDate: '2026-12-10T00:00:00.000Z',
+        shelter: {
+            id: 'shelter-123',
+            name: 'Protectora Patitas de Luna',
+            locality: 'Badalona',
+        },
+    };
 
     const profile = computed<UserProfile | null>(() => {
         const userRole = role();
@@ -77,6 +112,7 @@ describe('Application routing', () => {
                     provide: CatCatalogueService,
                     useValue: {
                         getAvailableCats: vi.fn().mockResolvedValue([]),
+                        getCatById: vi.fn().mockResolvedValue(catDetail),
                     },
                 },
                 {
@@ -126,10 +162,11 @@ describe('Application routing', () => {
         status.set('authenticated');
     }
 
+    // Public routes
+
     it.each([
         ['/', 'API connection test'],
         ['/adoptar', 'Encuentra a tu compañero ideal'],
-        ['/adoptar/1', 'cat-detail works!'],
         ['/auth', 'Crea tu cuenta'],
     ])('should navigate to %s', async (url, content) => {
         const harness = await RouterTestingHarness.create();
@@ -139,6 +176,37 @@ describe('Application routing', () => {
         expect(harness.routeNativeElement?.textContent)
             .toContain(content);
     });
+
+    it('should allow anonymous users to navigate to a cat detail', async () => {
+        const harness = await RouterTestingHarness.create();
+        const router = TestBed.inject(Router);
+        const catalogueService = TestBed.inject(CatCatalogueService);
+
+        await harness.navigateByUrl('/adoptar/1');
+
+        await harness.fixture.whenStable();
+
+        harness.detectChanges();
+
+        expect(router.url).toBe('/adoptar/1');
+
+        expect(
+            catalogueService.getCatById,
+        ).toHaveBeenCalledExactlyOnceWith('1');
+
+        expect(
+            harness.routeNativeElement?.querySelector('h1')
+                ?.textContent,
+        ).toContain('Mimi');
+
+        expect(harness.routeNativeElement?.textContent)
+            .toContain('Protectora Patitas de Luna');
+
+        expect(harness.routeNativeElement?.textContent)
+            .toContain('Disponible para adoptar');
+    });
+
+    // Adopter routes
 
     it.each([
         ['/favoritos', 'favorites works!'],
@@ -154,6 +222,8 @@ describe('Application routing', () => {
         expect(harness.routeNativeElement?.textContent)
             .toContain(content);
     });
+
+    // Shelter routes
 
     it.each([
         ['/protectora/dashboard', 'Panel de mi protectora'],
@@ -172,6 +242,8 @@ describe('Application routing', () => {
             .toContain(content);
     });
 
+    // Administration routes
+
     it.each([
         ['/admin/dashboard', 'Panel de administración'],
         ['/admin/verificaciones', 'Verificación de protectoras'],
@@ -186,6 +258,8 @@ describe('Application routing', () => {
         expect(harness.routeNativeElement?.textContent)
             .toContain(content);
     });
+
+    // Default redirects
 
     it('should redirect /protectora to its dashboard', async () => {
         authenticate('SHELTER');
@@ -209,6 +283,8 @@ describe('Application routing', () => {
         expect(router.url).toBe('/admin/dashboard');
     });
 
+    // Anonymous access restrictions
+
     it.each([
         '/favoritos',
         '/match',
@@ -229,6 +305,8 @@ describe('Application routing', () => {
 
         expect(router.url).toBe('/auth');
     });
+
+    // Role-based access restrictions
 
     it.each([
         '/protectora/dashboard',
@@ -272,6 +350,8 @@ describe('Application routing', () => {
         expect(router.url).toBe('/admin/dashboard');
     });
 
+    // Session and unknown routes
+
     it('should deny private access when the session has an error', async () => {
         status.set('error');
 
@@ -291,6 +371,8 @@ describe('Application routing', () => {
         expect(harness.routeNativeElement?.textContent)
             .toContain('not-found works!');
     });
+
+    // Email verification
 
     it.each([
         ['ADOPTER', '/favoritos'],
@@ -325,6 +407,8 @@ describe('Application routing', () => {
         expect(harness.routeNativeElement?.textContent)
             .toContain('Encuentra a tu compañero ideal');
     });
+
+    // Shelter verification
 
     it.each(['PENDING', 'REJECTED'] as const)(
         'should redirect a shelter with status %s from publication to its dashboard',

@@ -194,7 +194,15 @@
                         />
 
                         <div class="cat-information">
-                            <h2>{{ cat.name }}</h2>
+                            <h2>
+                                <a
+                                    class="cat-detail-link"
+                                    [routerLink]="['/adoptar', cat.id]"
+                                    [attr.aria-label]="'Ver ficha de ' + cat.name"
+                                >
+                                    {{ cat.name }}
+                                </a>
+                            </h2>
 
                             <p class="cat-details">
                                 @if (cat.isBirthDateEstimated) {

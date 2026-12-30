@@ -7,6 +7,8 @@ import {
     signal,
 } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 import { CatCatalogueService } from '../../../../core/services/cat-catalogue';
 
 import type {
@@ -22,7 +24,7 @@ import type {
 
 @Component({
     selector: 'app-cat-list',
-    imports: [],
+    imports: [RouterLink],
     templateUrl: './cat-list.html',
     styleUrl: './cat-list.scss',
     changeDetection: ChangeDetectionStrategy.OnPush,
